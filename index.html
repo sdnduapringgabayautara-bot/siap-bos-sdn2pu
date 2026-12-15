@@ -3,12 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SIAP BOS Online — SDN 2 Pringgabaya Utara</title>
+<title>SIAP BOS — SDN 2 Pringgabaya Utara</title>
 <style id="dynamicPageStyle">
-  @page {
-    size: 210mm 297mm;
-    margin: 0;
-  }
+  @page { size: 210mm 297mm; margin: 0; }
 </style>
 <style>
   :root {
@@ -34,13 +31,14 @@
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
   body { background: var(--bg); color: var(--text); font-size: 14px; }
 
-  /* LOGIN OVERLAY */
-  #loginScreen {
+  /* LOGIN & ACTIVATION OVERLAY */
+  #loginScreen, #activationScreen {
     position: fixed; inset: 0; background: linear-gradient(135deg, #0f766e 0%, #134e4a 100%);
     display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 16px;
   }
+  #activationScreen { z-index: 10000; display: none; background: linear-gradient(135deg, #0f172a 0%, #0f766e 100%); }
   .login-box {
-    background: #fff; border-radius: 14px; width: 100%; max-width: 430px; padding: 28px;
+    background: #fff; border-radius: 14px; width: 100%; max-width: 440px; padding: 28px;
     box-shadow: 0 20px 40px rgba(0,0,0,0.25);
   }
   .login-header { text-align: center; margin-bottom: 20px; }
@@ -75,7 +73,7 @@
     border: 1px solid #e2e8f0;
   }
   .card { background: #fff; border-radius: 10px; padding: 20px; border: 1px solid #e2e8f0; margin-bottom: 18px; }
-  .card-title { font-size: 16px; font-weight: 700; color: var(--primary-dark); margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+  .card-title { font-size: 16px; font-weight: 700; color: var(--primary-dark); margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
 
   /* STATS */
   .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 20px; }
@@ -218,16 +216,9 @@
     font-size: 9.5pt; line-height: 1.3; align-items: start;
   }
 
-  #loader {
-    position: fixed; inset: 0; background: rgba(255,255,255,0.85); z-index: 9998;
-    display: none; align-items: center; justify-content: center; flex-direction: column; gap: 10px;
-  }
-  .spinner { width: 38px; height: 38px; border: 4px solid #cbd5e1; border-top-color: var(--primary); border-radius: 50%; animation: spin 0.8s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-
   @media print {
     html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; height: auto !important; overflow: visible !important; }
-    #loginScreen, .app-container, #loader, .modal-head, .margin-toolbar { display: none !important; }
+    #loginScreen, #activationScreen, .app-container, .modal-head, .margin-toolbar { display: none !important; }
     .modal-backdrop { position: static !important; display: block !important; background: transparent !important; padding: 0 !important; inset: auto !important; }
     .modal-box { position: static !important; display: block !important; max-width: none !important; max-height: none !important; overflow: visible !important; box-shadow: none !important; border-radius: 0 !important; }
     .modal-body { position: static !important; display: block !important; padding: 0 !important; background: #fff !important; overflow: visible !important; }
@@ -244,37 +235,69 @@
 </head>
 <body>
 
-<div id="loader"><div class="spinner"></div><strong id="loaderText">Menyinkronkan ke Google Sheets...</strong></div>
+<!-- LAYAR AKTIVASI SERIAL NUMBER (KHUSUS VERSI DESKTOP .EXE) -->
+<div id="activationScreen">
+  <div class="login-box" style="max-width:480px;">
+    <div class="login-header">
+      <h2>🔐 AKTIVASI LISENSI SIAP BOS</h2>
+      <p>Aplikasi ini dilindungi hak cipta.<br>Masukkan Serial Number resmi untuk mengaktifkan perangkat ini.</p>
+    </div>
+
+    <div class="form-group">
+      <label>ID Perangkat Komputer Ini (Kirimkan ke Pengembang):</label>
+      <div style="display:flex;gap:6px;">
+        <input type="text" id="actMachineId" readonly style="background:#f1f5f9;font-weight:700;letter-spacing:1px;color:#0f766e;text-align:center;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="copyMachineId()">Salin ID</button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Nama Sekolah (Harus Sama Persis dengan yang Didaftarkan):</label>
+      <input type="text" id="actSchoolName" placeholder="Contoh: SD NEGERI 2 PRINGGABAYA UTARA">
+    </div>
+
+    <div class="form-group">
+      <label>Serial Number Aktivasi:</label>
+      <input type="text" id="actSerialInput" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" style="text-transform:uppercase;letter-spacing:1px;font-weight:700;text-align:center;">
+    </div>
+
+    <p id="actErr" style="color:var(--danger);font-size:12px;margin-bottom:10px;display:none;"></p>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;padding:10px;" onclick="prosesAktivasi()">Aktifkan Aplikasi Sekarang</button>
+    <div style="text-align:center;margin-top:14px;font-size:11px;color:var(--muted);">
+      Hubungi Pengembang: <strong>Deni Sulistiawan, S.Pd.Gr</strong>
+    </div>
+  </div>
+</div>
 
 <!-- LOGIN SCREEN -->
 <div id="loginScreen">
   <div class="login-box">
     <div class="login-header">
-      <h2>SIAP BOS ONLINE</h2>
-      <p>Sistem Administrasi Pertanggungjawaban Dana BOS<br><strong>SD Negeri 2 Pringgabaya Utara • Lombok Timur</strong></p>
+      <h2>SIAP BOS</h2>
+      <p>Aplikasi Pertanggungjawaban Dana BOS (100% Mandiri)<br><strong>SD Negeri 2 Pringgabaya Utara • Lombok Timur</strong></p>
     </div>
 
     <div class="form-group">
       <label>Pilih Peran Pengguna</label>
       <select id="loginRoleSelect" onchange="onSelectLoginRole()">
-        <option value="admin">Admin</option>
-        <option value="kepsek">Kepala Sekolah</option>
-        <option value="operator">Operator</option>
+        <option value="admin">Admin (admin / admin123)</option>
+        <option value="kepsek">Kepala Sekolah (kepsek / kepsek123)</option>
+        <option value="operator">Operator (operator / operator123)</option>
       </select>
     </div>
 
     <div class="form-group">
       <label>Username</label>
-      <input type="text" id="loginUser" value="" autocomplete="off" placeholder="Masukkan username">
+      <input type="text" id="loginUser" value="admin" autocomplete="off" placeholder="Masukkan username">
     </div>
     <div class="form-group">
       <label>Kata Sandi (Password)</label>
-      <input type="password" id="loginPass" value="" autocomplete="new-password" placeholder="Masukkan kata sandi" onkeydown="if(event.key==='Enter') doLogin()">
+      <input type="password" id="loginPass" value="admin123" autocomplete="new-password" placeholder="Masukkan kata sandi" onkeydown="if(event.key==='Enter') doLogin()">
     </div>
     <p id="loginErr" style="color:var(--danger);font-size:12px;margin-bottom:10px;display:none;"></p>
     <button class="btn btn-primary" style="width:100%;justify-content:center;padding:10px;" onclick="doLogin()">Masuk ke Aplikasi</button>
     <div style="text-align:center;margin-top:16px;font-size:11px;color:var(--muted);">
-      &copy; 2026 <strong>Deni Sulistiawan, S.Pd.Gr</strong> • Terhubung Google Sheets Cloud
+      &copy; 2026 <strong>Deni Sulistiawan, S.Pd.Gr</strong> • All Rights Reserved
     </div>
   </div>
 </div>
@@ -285,18 +308,18 @@
     <div class="brand">
       <img id="sidebarSchoolLogo" class="brand-logo" src="" alt="Logo">
       <div>
-        <h1>SIAP BOS CLOUD</h1>
+        <h1>SIAP BOS</h1>
         <small>SDN 2 Pringgabaya Utara</small>
       </div>
     </div>
     <nav class="nav-menu">
       <button class="nav-btn active" onclick="switchTab('dashboard', this)">📊 Dashboard BOS</button>
       <button class="nav-btn" onclick="switchTab('transaksi', this)">🧾 Transaksi & Cetak SPJ</button>
-      <div class="nav-section">Master Data Cloud</div>
+      <div class="nav-section">Master Data</div>
       <button class="nav-btn" onclick="switchTab('penyedia', this)">🏪 Data Toko / Penyedia</button>
       <button class="nav-btn" onclick="switchTab('pegawai', this)">👥 Data Pegawai (PTK)</button>
       <button class="nav-btn" onclick="switchTab('kodeSurat', this)">🗂️ Kode Surat Permendagri</button>
-      <div class="nav-section">Pengaturan</div>
+      <div class="nav-section">Pengaturan & Cadangan</div>
       <button class="nav-btn" onclick="switchTab('profil', this)">🏫 Kop, Logo & Profil Sekolah</button>
       <button class="nav-btn" id="menuAkun" onclick="switchTab('akun', this)">🔐 Manajemen Akun Login</button>
     </nav>
@@ -315,8 +338,12 @@
         <div style="font-size:12px;color:var(--muted);" id="schoolSub">SD Negeri 2 Pringgabaya Utara — TA 2026</div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <a id="btnOpenSheet" href="#" target="_blank" class="btn btn-secondary btn-sm" style="text-decoration:none;">📗 Buka Google Sheets</a>
-        <button class="btn btn-primary btn-sm" onclick="syncCloud()">🔄 Sinkronkan Cloud</button>
+        <button class="btn btn-secondary btn-sm" id="btnOpenDbFolder" style="display:none;" onclick="bukaFolderDatabase()">📁 Buka Folder Database</button>
+        <button class="btn btn-info btn-sm" onclick="exportBackupJSON()">💾 Backup Data (.json)</button>
+        <label class="btn btn-warning btn-sm" style="margin:0;cursor:pointer;">
+          📂 Pulihkan Data (.json)
+          <input type="file" accept=".json" style="display:none;" onchange="importBackupJSON(this)">
+        </label>
       </div>
     </div>
 
@@ -358,7 +385,7 @@
               <option value="Honor">Honor (Kuitansi + Daftar Penerima & Pajak)</option>
               <option value="Mamin Rapat">Mamin Rapat (Kuitansi + Undangan + Hadir + Penerima + Notulen + BA)</option>
               <option value="Mamin Kegiatan">Mamin Kegiatan (Kuitansi + Daftar Penerima + Daftar Hadir)</option>
-              <option value="Perjalanan Dinas">Perjalanan Dinas (Kuitansi + Daftar Penerima + SPD Hal 1 & 2 + SPT)</option>
+              <option value="Perjalanan Dinas">Perjalanan Dinas (Kuitansi + Daftar Penerima + SPD per Orang + SPT)</option>
               <option value="Upah Pekerja">Upah Pekerja (Kuitansi + Daftar Hadir + Daftar Penerima)</option>
               <option value="Jasa Pelatih">Jasa Pelatih (Kuitansi + Hadir Peserta + Hadir Pembina + Penerima)</option>
               <option value="Kontribusi Kegiatan">Kontribusi Kegiatan (Kuitansi)</option>
@@ -379,7 +406,7 @@
           </div>
           <div class="form-group">
             <label>Nomor Urut Surat (SPT / SPD / Pesanan)</label>
-            <input type="text" id="trxNoSurat" placeholder="Contoh: 060">
+            <input type="text" id="trxNoSurat" placeholder="Contoh: 004">
           </div>
           <div class="form-group">
             <label>Pilih Toko / Penyedia (Kosongkan jika SPPD)</label>
@@ -391,7 +418,7 @@
         <div id="boxSppd" style="display:none;background:#f0fdfa;border:1.5px solid #5eead4;border-radius:10px;padding:14px;margin-bottom:14px;">
           <div style="font-weight:700;color:var(--primary-dark);margin-bottom:10px;font-size:13.5px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
             <span>✈️ Isian Khusus Surat Perjalanan Dinas (SPD) & Surat Perintah Tugas (SPT)</span>
-            <span class="badge">Otomatis Cetak Kuitansi, Daftar Penerima, SPD Hal 1 & 2 (Visum) & SPT</span>
+            <span class="badge">Jika 2+ Orang di Tabel Rincian, SPD Otomatis Dibuat 1 Paket per Orang</span>
           </div>
           <div class="form-grid">
             <div class="form-group">
@@ -474,7 +501,7 @@
 
         <div class="form-group">
           <label>Untuk Pembayaran / Maksud Perjalanan Dinas</label>
-          <input type="text" id="trxUraian" placeholder="Contoh: Konsultasi Dapodik 6b ke Dinas Dikbud Kab. Lombok Timur">
+          <input type="text" id="trxUraian" placeholder="Contoh: Konsultasi Pengisian ARKAS dan BOS TW 3 2026">
         </div>
 
         <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:12px;margin-bottom:12px;">
@@ -524,7 +551,7 @@
           </div>
         </div>
 
-        <button class="btn btn-primary" onclick="simpanTransaksi()">💾 Simpan Transaksi ke Google Sheets</button>
+        <button class="btn btn-primary" onclick="simpanTransaksi()">💾 Simpan Transaksi & Siapkan SPJ</button>
       </div>
 
       <div class="card">
@@ -572,7 +599,7 @@
           <div class="form-group"><label>No. HP / WhatsApp</label><input type="text" id="prvHp" placeholder="0819xxxxxxxx"></div>
           <div class="form-group"><label>Alamat Lengkap Toko</label><input type="text" id="prvAlamat" placeholder="Dusun / Desa / Kecamatan"></div>
         </div>
-        <button class="btn btn-primary" onclick="simpanPenyedia()">💾 Simpan Data Penyedia ke Cloud</button>
+        <button class="btn btn-primary" onclick="simpanPenyedia()">💾 Simpan Data Penyedia</button>
         <button class="btn btn-secondary" onclick="resetFormPenyedia()">Batal</button>
       </div>
 
@@ -609,7 +636,7 @@
           <div class="form-group"><label>NPWP (Opsional)</label><input type="text" id="pgwNpwp" placeholder="-"></div>
           <div class="form-group"><label>No. Rekening Bank NTB (Opsional)</label><input type="text" id="pgwRek" placeholder="-"></div>
         </div>
-        <button class="btn btn-primary" onclick="simpanPegawai()">💾 Simpan Data Pegawai ke Cloud</button>
+        <button class="btn btn-primary" onclick="simpanPegawai()">💾 Simpan Data Pegawai</button>
         <button class="btn btn-secondary" onclick="resetFormPegawai()">Batal</button>
       </div>
 
@@ -676,7 +703,7 @@
           <button type="button" class="btn btn-secondary btn-sm" onclick="isiDefaultProfil()">Isi Otomatis Data SDN 2 Pringgabaya Utara</button>
         </div>
         <div class="form-grid" id="formProfilGrid"></div>
-        <button class="btn btn-primary" onclick="simpanProfil()">💾 Simpan Kop, Logo & Profil ke Google Sheets</button>
+        <button class="btn btn-primary" onclick="simpanProfil()">💾 Simpan Kop, Logo & Profil</button>
       </div>
     </section>
 
@@ -733,27 +760,168 @@
 </div>
 
 <script>
-// =========================================================================
-// GANTI URL DI BAWAH INI DENGAN URL WEB APP (/exec) GOOGLE APPS SCRIPT ANDA
-// =========================================================================
-const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzzSFoznBP35_ys3ik5pZ_C2BHt-cJiZRO3K_q3A1VbhIPKMqksWEYgdFJpKVqqznBl/exec';
+// Deteksi otomatis apakah berjalan di Desktop Electron atau Browser Web Biasa
+const IS_ELECTRON = typeof window !== 'undefined' && typeof window.require === 'function';
+const ipcRenderer = IS_ELECTRON ? window.require('electron').ipcRenderer : null;
+const STORAGE_KEY = 'SIAP_BOS_SDN2PU_V2';
 
-async function callGAS(action, payload = {}) {
-  if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes('PASTE_URL_WEB_APP')) {
-    throw new Error('URL Google Apps Script belum diisi di file index.html!');
-  }
-  const response = await fetch(GAS_WEB_APP_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ action, ...payload })
-  });
-  return await response.json();
-}
+const DEFAULT_DB = {
+  profil: {
+    pemda: 'PEMERINTAH KABUPATEN LOMBOK TIMUR',
+    dinas: 'DINAS PENDIDIKAN DAN KEBUDAYAAN',
+    sekolah: 'SEKOLAH DASAR NEGERI 2 PRINGGABAYA UTARA',
+    alamat: 'Dusun Cemporonan Desa Pringgabaya Utara, Kec. Pringgabaya Kode Pos 83654',
+    kontak: 'e-mail : sdnpringgabaya6@gmail.com',
+    tempatTtd: 'Pringgabaya Utara',
+    tahunAnggaran: '2026',
+    sumberDana: 'BOSP Reguler TA. 2026',
+    kodeSekolah: 'SDN.2.PU',
+    kepsekNama: 'DENI SULISTIAWAN, S.Pd.Gr',
+    kepsekNip: '198804112023211011',
+    kepsekGol: 'IX / Ahli Pertama',
+    bendaharaNama: 'SUPARLAN, S.Pd.SD',
+    bendaharaNip: '502025321501001001',
+    barangNama: 'MAEMUN, S.Pd',
+    barangNip: '502025322301002003',
+    logoKiri: '',
+    logoKanan: '',
+    tampilLogoKanan: 'Ya'
+  },
+  pegawai: [
+    { id: 'PGW-1', nama: 'DENI SULISTIAWAN, S.Pd.Gr', nip: '198804112023211011', gol: 'IX', jabatan: 'Kepala Sekolah', status: 'ASN PPPK', npwp: '-', rekening: '-' },
+    { id: 'PGW-2', nama: 'FATMAWATI, S.Pd.Gr', nip: '198501012023212001', gol: 'IX', jabatan: 'Guru Kelas 1', status: 'ASN PPPK', npwp: '-', rekening: '-' },
+    { id: 'PGW-3', nama: 'PRAGITA AYU JANUARTATI, S.Pd.Gr', nip: '199002022023212002', gol: 'IX', jabatan: 'Guru Kelas 2', status: 'ASN PPPK', npwp: '-', rekening: '-' },
+    { id: 'PGW-4', nama: 'SUPARLAN, S.Pd.SD', nip: '502025321501001001', gol: 'IX', jabatan: 'Guru Kelas 3 / Bendahara BOS', status: 'ASN PPPK', npwp: '-', rekening: '-' },
+    { id: 'PGW-5', nama: 'NISWATUN HASANAH, S.Pd.Gr', nip: '198903032023212003', gol: 'IX', jabatan: 'Guru Kelas 4', status: 'ASN PPPK', npwp: '-', rekening: '-' },
+    { id: 'PGW-6', nama: 'MUHIDIN, S.Pd.Gr', nip: '198604042023211004', gol: 'IX', jabatan: 'Guru Kelas 5', status: 'ASN PPPK', npwp: '-', rekening: '-' },
+    { id: 'PGW-7', nama: 'ROSDIANA, S.Pd.Gr', nip: '198705052023212005', gol: 'IX', jabatan: 'Guru Kelas 6', status: 'ASN PPPK', npwp: '-', rekening: '-' },
+    { id: 'PGW-8', nama: 'HENDRI SUGYANTO, S.Pd.Gr', nip: '199106062023211006', gol: 'IX', jabatan: 'Guru PJOK', status: 'ASN PPPK', npwp: '-', rekening: '-' },
+    { id: 'PGW-9', nama: 'RUSLI RUDIN, S.Pd.I', nip: '197212312023211019', gol: 'IX', jabatan: 'Guru PAI', status: 'ASN PPPK', npwp: '-', rekening: '-' },
+    { id: 'PGW-10', nama: 'NURHIDAYATI, S.Pd', nip: '-', gol: '-', jabatan: 'Guru Bahasa Inggris', status: 'Non-ASN', npwp: '-', rekening: '-' },
+    { id: 'PGW-11', nama: 'ALIMUDIN, S.Pd', nip: '-', gol: '-', jabatan: 'Operator Sekolah', status: 'Non-ASN', npwp: '-', rekening: '-' },
+    { id: 'PGW-12', nama: 'MAEMUN, S.Pd', nip: '502025322301002003', gol: '-', jabatan: 'Tenaga Administrasi / Pengurus Barang', status: 'Non-ASN', npwp: '-', rekening: '-' }
+  ],
+  penyedia: [],
+  kodeSurat: [
+    { kode: '800.1.11.1', urusan: 'Surat Perintah Tugas (SPT) & Perjalanan Dinas (SPD)', contoh: 'Koordinasi BOS, Bimtek, Konsultasi Dinas' },
+    { kode: '400.3.5.5', urusan: 'Pengadaan Sarana Prasarana & Belanja Modal', contoh: 'Surat Pesanan & BAST Barang' },
+    { kode: '400.3.5.6', urusan: 'Undangan Rapat & Kegiatan Sekolah', contoh: 'Rapat RKAS, KKG, Komite Sekolah' },
+    { kode: '900.1.15.1', urusan: 'Pertanggungjawaban Keuangan & BOS', contoh: 'SPJ BOS, Laporan Realisasi' }
+  ],
+  transaksi: [],
+  users: [
+    { username: 'admin', password: 'admin123', role: 'admin', nama: 'Administrator Sekolah' },
+    { username: 'kepsek', password: 'kepsek123', role: 'kepsek', nama: 'DENI SULISTIAWAN, S.Pd.Gr' },
+    { username: 'operator', password: 'operator123', role: 'operator', nama: 'ALIMUDIN, S.Pd' }
+  ]
+};
 
-let DB = { profil: {}, pegawai: [], penyedia: [], kodeSurat: [], transaksi: [], users: [], spreadsheetUrl: '' };
+let DB = JSON.parse(JSON.stringify(DEFAULT_DB));
 let CURRENT_USER = null;
 let FORM_ITEMS = [];
 let ACTIVE_PRINT_TRX = null;
+
+// ==========================================
+// MANAJEMEN PENYIMPANAN (DESKTOP & WEB)
+// ==========================================
+async function initStorageDB() {
+  if (IS_ELECTRON && ipcRenderer) {
+    document.getElementById('btnOpenDbFolder').style.display = 'inline-flex';
+    const saved = await ipcRenderer.invoke('db:load');
+    if (saved) {
+      DB = Object.assign(JSON.parse(JSON.stringify(DEFAULT_DB)), saved);
+    } else {
+      DB = JSON.parse(JSON.stringify(DEFAULT_DB));
+      await saveLocalDB();
+    }
+  } else {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        DB = Object.assign(JSON.parse(JSON.stringify(DEFAULT_DB)), parsed);
+      } else {
+        DB = JSON.parse(JSON.stringify(DEFAULT_DB));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(DB));
+      }
+    } catch (e) {
+      DB = JSON.parse(JSON.stringify(DEFAULT_DB));
+    }
+  }
+}
+
+async function saveLocalDB() {
+  if (IS_ELECTRON && ipcRenderer) {
+    const res = await ipcRenderer.invoke('db:save', DB);
+    if (res && !res.ok) alert('Peringatan gagal menyimpan ke hardisk: ' + res.error);
+  } else {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(DB));
+    } catch (e) {
+      alert('Peringatan: Penyimpanan browser penuh. Gunakan tombol Backup Data (.json).');
+    }
+  }
+}
+
+function bukaFolderDatabase() {
+  if (IS_ELECTRON && ipcRenderer) ipcRenderer.invoke('db:openFolder');
+}
+
+// ==========================================
+// LISENSI DESKTOP (OTOMATIS LEWATI DI WEB)
+// ==========================================
+async function cekLisensiAplikasi() {
+  if (IS_ELECTRON && ipcRenderer) {
+    try {
+      const status = await ipcRenderer.invoke('license:check');
+      if (status && !status.active) {
+        document.getElementById('actMachineId').value = status.machineId;
+        document.getElementById('activationScreen').style.display = 'flex';
+        return;
+      }
+      document.getElementById('activationScreen').style.display = 'none';
+      await initStorageDB();
+      if (status && status.schoolName && !DB.profil.sekolah) {
+        DB.profil.sekolah = status.schoolName;
+        await saveLocalDB();
+      }
+      return;
+    } catch (e) {}
+  }
+  await initStorageDB();
+}
+
+function copyMachineId() {
+  const el = document.getElementById('actMachineId');
+  el.select();
+  navigator.clipboard.writeText(el.value);
+  alert('ID Perangkat berhasil disalin: ' + el.value);
+}
+
+async function prosesAktivasi() {
+  if (!IS_ELECTRON || !ipcRenderer) return;
+  const schoolName = document.getElementById('actSchoolName').value.trim();
+  const serial = document.getElementById('actSerialInput').value.trim();
+  const errEl = document.getElementById('actErr');
+
+  const res = await ipcRenderer.invoke('license:activate', { schoolName, serial });
+  if (!res.ok) {
+    errEl.textContent = res.error;
+    errEl.style.display = 'block';
+    return;
+  }
+
+  errEl.style.display = 'none';
+  document.getElementById('activationScreen').style.display = 'none';
+  await initStorageDB();
+  DB.profil.sekolah = res.schoolName.toUpperCase();
+  await saveLocalDB();
+  alert('Aktivasi berhasil! Terima kasih telah menggunakan SIAP BOS resmi.');
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  cekLisensiAplikasi();
+});
 
 const MATRIKS_BUKTI = {
   'Barang/ATK': ['Kuitansi', 'Rincian / Faktur Pembelian'],
@@ -761,92 +929,106 @@ const MATRIKS_BUKTI = {
   'Honor': ['Kuitansi', 'Daftar Penerima Honor & Pajak'],
   'Mamin Rapat': ['Kuitansi', 'Surat Undangan Rapat', 'Daftar Hadir Rapat', 'Daftar Penerima Mamin (Tanpa Nominal)', 'Notulen Rapat', 'Berita Acara Rapat'],
   'Mamin Kegiatan': ['Kuitansi', 'Daftar Penerima Mamin (Tanpa Nominal)', 'Daftar Hadir Kegiatan'],
-  'Perjalanan Dinas': ['Kuitansi', 'Daftar Penerima Uang Perjalanan Dinas', 'Surat Perjalanan Dinas (SPD Hal 1 & Hal 2 Visum)', 'Surat Perintah Tugas (SPT)'],
+  'Perjalanan Dinas': ['Kuitansi', 'Daftar Penerima Uang Perjalanan Dinas', 'SPD per Orang (Hal 1 & Hal 2 Visum)', 'Surat Perintah Tugas (SPT Kolektif)'],
   'Upah Pekerja': ['Kuitansi', 'Daftar Hadir Tukang/Pekerja', 'Daftar Penerima Upah'],
   'Jasa Pelatih': ['Kuitansi', 'Daftar Hadir Peserta', 'Daftar Hadir Pembina/Pelatih', 'Daftar Penerima Jasa'],
   'Kontribusi Kegiatan': ['Kuitansi'],
   'Sewa': ['Kuitansi']
 };
 
-function showLoader(msg) {
-  document.getElementById('loaderText').textContent = msg || 'Memproses...';
-  document.getElementById('loader').style.display = 'flex';
-}
-function hideLoader() { document.getElementById('loader').style.display = 'none'; }
-
 function onSelectLoginRole() {
-  document.getElementById('loginUser').value = '';
-  document.getElementById('loginPass').value = '';
+  const r = document.getElementById('loginRoleSelect').value;
+  if (r === 'admin') {
+    document.getElementById('loginUser').value = 'admin';
+    document.getElementById('loginPass').value = 'admin123';
+  } else if (r === 'kepsek') {
+    document.getElementById('loginUser').value = 'kepsek';
+    document.getElementById('loginPass').value = 'kepsek123';
+  } else {
+    document.getElementById('loginUser').value = 'operator';
+    document.getElementById('loginPass').value = 'operator123';
+  }
   document.getElementById('loginErr').style.display = 'none';
 }
 
-function doLogin() {
+async function doLogin() {
   const u = document.getElementById('loginUser').value.trim();
   const p = document.getElementById('loginPass').value.trim();
-  if (!u || !p) {
+  await initStorageDB();
+  const found = DB.users.find(x => x.username === u && x.password === p);
+  if (found) {
+    CURRENT_USER = found;
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('mainApp').style.display = 'flex';
+    document.getElementById('loggedUserName').textContent = CURRENT_USER.nama;
+    document.getElementById('loggedUserRole').textContent = 'Peran: ' + CURRENT_USER.role.toUpperCase();
+    document.getElementById('menuAkun').style.display = CURRENT_USER.role === 'admin' ? 'flex' : 'none';
+    document.getElementById('cardFormTrx').style.display = CURRENT_USER.role === 'kepsek' ? 'none' : 'block';
+    refreshAppUI();
+  } else {
     const err = document.getElementById('loginErr');
-    err.textContent = 'Silakan isi Username dan Kata Sandi terlebih dahulu.';
+    err.textContent = 'Username atau Kata Sandi salah!';
     err.style.display = 'block';
-    return;
   }
-  showLoader('Memverifikasi akun di Google Sheets...');
-  callGAS('login', { username: u, password: p })
-    .then(res => {
-      if (res.success) {
-        CURRENT_USER = res.user;
-        document.getElementById('loginScreen').style.display = 'none';
-        document.getElementById('mainApp').style.display = 'flex';
-        document.getElementById('loggedUserName').textContent = CURRENT_USER.nama;
-        document.getElementById('loggedUserRole').textContent = 'Peran: ' + CURRENT_USER.role.toUpperCase();
-        document.getElementById('menuAkun').style.display = CURRENT_USER.role === 'admin' ? 'flex' : 'none';
-        document.getElementById('cardFormTrx').style.display = CURRENT_USER.role === 'kepsek' ? 'none' : 'block';
-        syncCloud();
-      } else {
-        hideLoader();
-        const err = document.getElementById('loginErr');
-        err.textContent = res.message;
-        err.style.display = 'block';
-      }
-    })
-    .catch(err => {
-      hideLoader();
-      alert('Gagal terhubung ke server: ' + err.message);
-    });
 }
 
 function doLogout() {
   CURRENT_USER = null;
-  document.getElementById('loginUser').value = '';
-  document.getElementById('loginPass').value = '';
-  document.getElementById('loginErr').style.display = 'none';
   document.getElementById('mainApp').style.display = 'none';
   document.getElementById('loginScreen').style.display = 'flex';
 }
 
-function syncCloud() {
-  showLoader('Memuat database dari Google Sheets...');
-  callGAS('getAllData')
-    .then(data => {
-      DB = data;
-      document.getElementById('btnOpenSheet').href = DB.spreadsheetUrl || '#';
-      document.getElementById('schoolSub').textContent = `${DB.profil.sekolah || 'SD NEGERI 2 PRINGGABAYA UTARA'} — TA ${DB.profil.tahunAnggaran || '2026'}`;
+function refreshAppUI() {
+  document.getElementById('schoolSub').textContent = `${DB.profil.sekolah || 'SD NEGERI 2 PRINGGABAYA UTARA'} — TA ${DB.profil.tahunAnggaran || '2026'}`;
+  const sbLogo = document.getElementById('sidebarSchoolLogo');
+  const activeLogo = DB.profil.logoKanan || DB.profil.logoKiri;
+  if (activeLogo) {
+    sbLogo.src = activeLogo;
+    sbLogo.style.display = 'block';
+  } else {
+    sbLogo.style.display = 'none';
+  }
+  renderAll();
+}
 
-      const sbLogo = document.getElementById('sidebarSchoolLogo');
-      const activeLogo = DB.profil.logoKanan || DB.profil.logoKiri;
-      if (activeLogo) {
-        sbLogo.src = activeLogo;
-        sbLogo.style.display = 'block';
-      } else {
-        sbLogo.style.display = 'none';
+// ==========================================
+// BACKUP & RESTORE JSON
+// ==========================================
+function exportBackupJSON() {
+  const dataStr = JSON.stringify(DB, null, 2);
+  const blob = new Blob([dataStr], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const tgl = new Date().toISOString().slice(0, 10);
+  a.href = url;
+  a.download = `Backup_SIAP_BOS_SDN2PU_${tgl}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function importBackupJSON(input) {
+  if (!input.files || !input.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (!imported || !imported.profil || !Array.isArray(imported.transaksi)) {
+        alert('Format file cadangan tidak valid!');
+        return;
       }
-
-      renderAll();
-      hideLoader();
-    })
-    .catch(err => {
-      hideLoader();
-      alert('Gagal memuat data: ' + err.message);
-    });
+      if (!confirm('Pulihkan data dari file ini? Data saat ini akan digantikan dengan data dari file cadangan.')) return;
+      DB = Object.assign(JSON.parse(JSON.stringify(DEFAULT_DB)), imported);
+      await saveLocalDB();
+      refreshAppUI();
+      alert('Data berhasil dipulihkan dan disimpan!');
+    } catch (err) {
+      alert('Gagal membaca file cadangan: ' + err.message);
+    }
+    input.value = '';
+  };
+  reader.readAsText(input.files[0]);
 }
 
 function switchTab(tabId, btn) {
@@ -934,7 +1116,7 @@ function onJenisChange() {
 
   const isOrg = ['Honor', 'Mamin Rapat', 'Mamin Kegiatan', 'Perjalanan Dinas', 'Upah Pekerja', 'Jasa Pelatih'].includes(j);
   document.getElementById('labelRincian').textContent = isSppd
-    ? 'Daftar Penerima Uang Perjalanan Dinas & Pelaksana (Untuk Kuitansi, Daftar Penerima & SPT)'
+    ? 'Daftar Penerima Uang Perjalanan Dinas & Pelaksana (Jika 2+ Orang, SPD Otomatis Dibuat 1 per Orang)'
     : (isOrg ? 'Daftar Pegawai / Penerima / Peserta Kegiatan' : 'Rincian Item Barang / Jasa (Untuk Lampiran & BAST)');
 
   if (isSppd) {
@@ -1032,7 +1214,7 @@ function resetFormTrx() {
   tambahBarisItem();
 }
 
-function simpanTransaksi() {
+async function simpanTransaksi() {
   const jenis = document.getElementById('trxJenis').value;
   const tanggal = document.getElementById('trxTanggal').value || new Date().toISOString().slice(0, 10);
   const uraian = document.getElementById('trxUraian').value.trim();
@@ -1081,27 +1263,14 @@ function simpanTransaksi() {
     }
   };
 
-  showLoader('Menyimpan transaksi SPJ...');
-  callGAS('saveTransaksi', { data: trxObj })
-    .then(res => {
-      hideLoader();
-      if (res && res.success === false) {
-        alert('Gagal menyimpan: ' + res.message);
-        return;
-      }
-      const idx = DB.transaksi.findIndex(x => x.id === trxObj.id);
-      if (idx > -1) {
-        DB.transaksi[idx] = trxObj;
-      } else {
-        DB.transaksi.push(trxObj);
-      }
-      resetFormTrx();
-      renderAll();
-    })
-    .catch(err => {
-      hideLoader();
-      alert('Terjadi kesalahan saat menyimpan: ' + err.message);
-    });
+  const idx = DB.transaksi.findIndex(x => x.id === trxObj.id);
+  if (idx > -1) DB.transaksi[idx] = trxObj;
+  else DB.transaksi.push(trxObj);
+
+  await saveLocalDB();
+  resetFormTrx();
+  renderAll();
+  alert('Transaksi SPJ berhasil disimpan!');
 }
 
 function renderTabelTransaksi() {
@@ -1123,25 +1292,17 @@ function renderTabelTransaksi() {
   </tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">Belum ada transaksi SPJ.</td></tr>';
 }
 
-function hapusTrx(id) {
-  if (!confirm('Hapus transaksi ini dari Google Sheets?')) return;
-  showLoader('Menghapus transaksi...');
-  callGAS('deleteTransaksi', { id })
-    .then(() => {
-      hideLoader();
-      DB.transaksi = DB.transaksi.filter(x => x.id !== id);
-      renderAll();
-    })
-    .catch(err => {
-      hideLoader();
-      alert('Gagal menghapus: ' + err.message);
-    });
+async function hapusTrx(id) {
+  if (!confirm('Hapus transaksi ini?')) return;
+  DB.transaksi = DB.transaksi.filter(x => x.id !== id);
+  await saveLocalDB();
+  renderAll();
 }
 
 // ==========================================
 // DATA PENYEDIA & DATA PEGAWAI
 // ==========================================
-function simpanPenyedia() {
+async function simpanPenyedia() {
   const namaToko = document.getElementById('prvNamaToko').value.trim();
   const pemilik = document.getElementById('prvPemilik').value.trim();
   if (!namaToko || !pemilik) return alert('Nama Toko dan Nama Pemilik wajib diisi!');
@@ -1163,10 +1324,9 @@ function simpanPenyedia() {
   } else {
     DB.penyedia.push(obj);
   }
-  showLoader('Menyimpan Data Penyedia...');
-  callGAS('savePenyedia', { data: DB.penyedia })
-    .then(() => { hideLoader(); resetFormPenyedia(); renderAll(); })
-    .catch(err => { hideLoader(); alert('Gagal menyimpan: ' + err.message); });
+  await saveLocalDB();
+  resetFormPenyedia();
+  renderAll();
 }
 
 function editPenyedia(id) {
@@ -1184,13 +1344,11 @@ function editPenyedia(id) {
   document.getElementById('prvAlamat').value = p.alamat;
 }
 
-function hapusPenyedia(id) {
+async function hapusPenyedia(id) {
   if (!confirm('Hapus data toko ini?')) return;
   DB.penyedia = DB.penyedia.filter(x => x.id !== id);
-  showLoader('Memperbarui Data Penyedia...');
-  callGAS('savePenyedia', { data: DB.penyedia })
-    .then(() => { hideLoader(); renderAll(); })
-    .catch(err => { hideLoader(); alert('Gagal menghapus: ' + err.message); });
+  await saveLocalDB();
+  renderAll();
 }
 
 function resetFormPenyedia() {
@@ -1212,7 +1370,7 @@ function renderTabelPenyedia() {
   </tr>`).join('');
 }
 
-function simpanPegawai() {
+async function simpanPegawai() {
   const nama = document.getElementById('pgwNama').value.trim();
   const nip = document.getElementById('pgwNip').value.trim();
   const jabatan = document.getElementById('pgwJabatan').value.trim();
@@ -1234,10 +1392,9 @@ function simpanPegawai() {
   } else {
     DB.pegawai.push(obj);
   }
-  showLoader('Menyimpan Data Pegawai...');
-  callGAS('savePegawai', { data: DB.pegawai })
-    .then(() => { hideLoader(); resetFormPegawai(); renderAll(); })
-    .catch(err => { hideLoader(); alert('Gagal menyimpan: ' + err.message); });
+  await saveLocalDB();
+  resetFormPegawai();
+  renderAll();
 }
 
 function editPegawai(id) {
@@ -1254,13 +1411,11 @@ function editPegawai(id) {
   document.getElementById('pgwRek').value = p.rekening;
 }
 
-function hapusPegawai(id) {
+async function hapusPegawai(id) {
   if (!confirm('Hapus data pegawai ini?')) return;
   DB.pegawai = DB.pegawai.filter(x => x.id !== id);
-  showLoader('Memperbarui Data Pegawai...');
-  callGAS('savePegawai', { data: DB.pegawai })
-    .then(() => { hideLoader(); renderAll(); })
-    .catch(err => { hideLoader(); alert('Gagal menghapus: ' + err.message); });
+  await saveLocalDB();
+  renderAll();
 }
 
 function resetFormPegawai() {
@@ -1288,9 +1443,6 @@ function renderKodeSurat() {
   const kdSek = DB.profil.kodeSekolah || 'SDN.2.PU';
   document.getElementById('tbodyKodeSurat').innerHTML = DB.kodeSurat.map(k => {
     let kodeBersih = String(k.kode || '').trim();
-    if (kodeBersih.includes('GMT') || (k.urusan || '').toLowerCase().includes('undangan')) {
-      kodeBersih = '400.3.5.6';
-    }
     return `<tr>
       <td><strong>${kodeBersih}</strong></td>
       <td>${k.urusan}</td>
@@ -1333,28 +1485,10 @@ function hapusLogo(key) {
 }
 
 function isiDefaultProfil() {
-  const defaults = {
-    pemda: 'PEMERINTAH KABUPATEN LOMBOK TIMUR',
-    dinas: 'DINAS PENDIDIKAN DAN KEBUDAYAAN',
-    sekolah: 'SEKOLAH DASAR NEGERI 2 PRINGGABAYA UTARA',
-    alamat: 'Dusun Cemporonan Desa Pringgabaya Utara, Kec. Pringgabaya Kode Pos 83654',
-    kontak: 'e-mail : sdnpringgabaya6@gmail.com',
-    tempatTtd: 'Pringgabaya Utara',
-    tahunAnggaran: '2026',
-    sumberDana: 'BOSP Reguler TA. 2026',
-    kodeSekolah: 'SDN.2.PU',
-    kepsekNama: 'DENI SULISTIAWAN, S.Pd.Gr',
-    kepsekNip: '198804112023211011',
-    kepsekGol: 'IX / Ahli Pertama',
-    bendaharaNama: 'SUPARLAN, S.Pd.SD',
-    bendaharaNip: '502025321501001001',
-    barangNama: 'MAEMUN, S.Pd',
-    barangNip: '502025322301002003'
-  };
-  Object.keys(defaults).forEach(k => {
+  Object.keys(DEFAULT_DB.profil).forEach(k => {
     const el = document.getElementById('prof_' + k);
     if (el && !el.value.trim()) {
-      el.value = defaults[k];
+      el.value = DEFAULT_DB.profil[k];
     }
   });
 }
@@ -1380,7 +1514,7 @@ function renderFormProfil() {
   `).join('');
 }
 
-function simpanProfil() {
+async function simpanProfil() {
   const keys = [
     'pemda', 'dinas', 'sekolah', 'alamat', 'kontak', 'tempatTtd',
     'tahunAnggaran', 'sumberDana', 'kodeSekolah',
@@ -1390,30 +1524,13 @@ function simpanProfil() {
 
   keys.forEach(k => {
     const el = document.getElementById('prof_' + k);
-    if (el) {
-      DB.profil[k] = el.value.trim();
-    }
+    if (el) DB.profil[k] = el.value.trim();
   });
 
   DB.profil.tampilLogoKanan = document.getElementById('profTampilLogoKanan').checked ? 'Ya' : 'Tidak';
-
-  const payload = Object.assign({}, DB.profil);
-
-  showLoader('Menyimpan Logo & Profil Sekolah...');
-  callGAS('saveProfil', { data: payload })
-    .then(res => {
-      hideLoader();
-      if (res && res.success) {
-        alert('Logo dan Profil Pejabat Sekolah berhasil disimpan!');
-        renderAll();
-      } else {
-        alert('Gagal menyimpan profil: ' + (res ? res.message : 'Terjadi kesalahan'));
-      }
-    })
-    .catch(err => {
-      hideLoader();
-      alert('Gagal menyimpan profil: ' + err.message);
-    });
+  await saveLocalDB();
+  refreshAppUI();
+  alert('Logo dan Profil Pejabat Sekolah berhasil disimpan!');
 }
 
 function renderAkun() {
@@ -1426,19 +1543,16 @@ function renderAkun() {
   </tr>`).join('');
 }
 
-function updateAkun(username) {
-  const nama = document.getElementById('usrNama_' + username).value;
-  const pass = document.getElementById('usrPass_' + username).value;
-  showLoader('Memperbarui akun...');
-  callGAS('updatePassword', { username, password: pass, nama })
-    .then(() => {
-      hideLoader();
-      alert('Akun ' + username + ' berhasil diperbarui!');
-    })
-    .catch(err => {
-      hideLoader();
-      alert('Gagal memperbarui akun: ' + err.message);
-    });
+async function updateAkun(username) {
+  const nama = document.getElementById('usrNama_' + username).value.trim();
+  const pass = document.getElementById('usrPass_' + username).value.trim();
+  const u = DB.users.find(x => x.username === username);
+  if (u) {
+    if (nama) u.nama = nama;
+    if (pass) u.password = pass;
+    await saveLocalDB();
+    alert('Akun ' + username + ' berhasil diperbarui!');
+  }
 }
 
 // ==========================================
@@ -1449,10 +1563,7 @@ function getPaperDimensions() {
   const orient = document.getElementById('mOrientation').value || 'portrait';
   const baseW = paper === 'F4' ? 215 : 210;
   const baseH = paper === 'F4' ? 330 : 297;
-  if (orient === 'landscape') {
-    return { w: baseH, h: baseW, orient, paper };
-  }
-  return { w: baseW, h: baseH, orient, paper };
+  return orient === 'landscape' ? { w: baseH, h: baseW, orient, paper } : { w: baseW, h: baseH, orient, paper };
 }
 
 function terapkanMargin() {
@@ -1472,9 +1583,7 @@ function terapkanMargin() {
   document.documentElement.style.setProperty('--paper-min-height', (dim.h - 1) + 'mm');
 
   const dynStyle = document.getElementById('dynamicPageStyle');
-  if (dynStyle) {
-    dynStyle.textContent = `@page { size: ${dim.w}mm ${dim.h}mm; margin: 0; }`;
-  }
+  if (dynStyle) dynStyle.textContent = `@page { size: ${dim.w}mm ${dim.h}mm; margin: 0; }`;
 }
 
 function resetMargin() {
@@ -1506,7 +1615,6 @@ function downloadWordDoc() {
 
   sheets.forEach((sheet, idx) => {
     const clone = sheet.cloneNode(true);
-
     const kop = clone.querySelector('.kop-surat');
     if (kop) {
       const p = DB.profil;
@@ -1547,34 +1655,16 @@ function downloadWordDoc() {
   });
 
   const wordHTML = `
-    <html xmlns:o='urn:schemas-microsoft-com:office:office'
-          xmlns:w='urn:schemas-microsoft-com:office:word'
-          xmlns='http://www.w3.org/TR/REC-html40'>
+    <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
     <head>
       <meta charset='utf-8'>
       <title>Dokumen SPJ BOS</title>
-      <!--[if gte mso 9]>
-      <xml>
-        <w:WordDocument>
-          <w:View>Print</w:View>
-          <w:Zoom>100</w:Zoom>
-          <w:DoNotOptimizeForBrowser/>
-        </w:WordDocument>
-      </xml>
-      <![endif]-->
       <style>
-        @page WordSection1 {
-          size: ${dim.w}mm ${dim.h}mm;
-          mso-page-orientation: ${orientWord};
-          margin: ${top}mm ${right}mm ${bottom}mm ${left}mm;
-          mso-header-margin: 10mm;
-          mso-footer-margin: 10mm;
-        }
+        @page WordSection1 { size: ${dim.w}mm ${dim.h}mm; mso-page-orientation: ${orientWord}; margin: ${top}mm ${right}mm ${bottom}mm ${left}mm; }
         div.WordSection1 { page: WordSection1; }
         body { font-family: 'Times New Roman', serif; font-size: 11pt; color: #000; line-height: 1.3; }
         table { border-collapse: collapse; }
         tr { page-break-inside: avoid; }
-        p { margin: 0 0 6pt 0; }
         .doc-title { text-align: center; font-weight: bold; text-decoration: underline; font-size: 12pt; margin: 6pt 0 10pt; }
         .tbl-doc, .tbl-spd, .tbl-visum { width: 100%; border-collapse: collapse; font-size: 9.8pt; }
         .tbl-doc th, .tbl-doc td, .tbl-spd td, .tbl-visum td { border: 1px solid #000; padding: 3.5pt 5pt; vertical-align: middle; }
@@ -1592,20 +1682,16 @@ function downloadWordDoc() {
         .kuitansi-identitas { width: 100%; font-size: 9pt; margin-top: 2pt; }
       </style>
     </head>
-    <body>
-      <div class="WordSection1">${bodyContent}</div>
-    </body>
+    <body><div class="WordSection1">${bodyContent}</div></body>
     </html>`;
 
   const blob = new Blob(['\ufeff', wordHTML], { type: 'application/msword' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
-  const namaFile = ACTIVE_PRINT_TRX
+  link.href = url;
+  link.download = ACTIVE_PRINT_TRX
     ? `SPJ_${ACTIVE_PRINT_TRX.jenisPembayaran.replace(/[^a-zA-Z0-9]/g, '_')}_${ACTIVE_PRINT_TRX.noBukti.replace(/[^a-zA-Z0-9]/g, '_')}_${dim.paper}.doc`
     : `Paket_SPJ_BOS_${dim.paper}.doc`;
-
-  link.href = url;
-  link.download = namaFile;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -1619,29 +1705,18 @@ function tglIndo(val) {
   if (!val) return '....................';
   const bln = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
   const s = String(val).trim();
-
   if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
     const p = s.slice(0, 10).split('-');
     return `${parseInt(p[2], 10)} ${bln[parseInt(p[1], 10) - 1]} ${p[0]}`;
   }
-
   const dt = new Date(s);
-  if (!isNaN(dt.getTime())) {
-    return `${dt.getDate()} ${bln[dt.getMonth()]} ${dt.getFullYear()}`;
-  }
-
-  return s;
+  return !isNaN(dt.getTime()) ? `${dt.getDate()} ${bln[dt.getMonth()]} ${dt.getFullYear()}` : s;
 }
 
 function getKopHTML() {
   const p = DB.profil;
-  const kiriHTML = p.logoKiri
-    ? `<img src="${p.logoKiri}" class="kop-logo-img" alt="Logo Kabupaten">`
-    : `<div class="kop-logo-spacer"></div>`;
-
-  const kananHTML = (p.tampilLogoKanan !== 'Tidak' && p.logoKanan)
-    ? `<img src="${p.logoKanan}" class="kop-logo-img" alt="Logo Sekolah">`
-    : `<div class="kop-logo-spacer"></div>`;
+  const kiriHTML = p.logoKiri ? `<img src="${p.logoKiri}" class="kop-logo-img" alt="Logo Kabupaten">` : `<div class="kop-logo-spacer"></div>`;
+  const kananHTML = (p.tampilLogoKanan !== 'Tidak' && p.logoKanan) ? `<img src="${p.logoKanan}" class="kop-logo-img" alt="Logo Sekolah">` : `<div class="kop-logo-spacer"></div>`;
 
   return `<div class="kop-surat">
     ${kiriHTML}
@@ -1870,11 +1945,11 @@ function cetakPaketSPJ(trxId) {
     </div>`;
   }
 
-  // 4. PAKET LENGKAP PERJALANAN DINAS
+  // 4. PAKET LENGKAP PERJALANAN DINAS (SPD PER ORANG + 1 SPT KOLEKTIF)
   if (t.jenisPembayaran === 'Perjalanan Dinas') {
     const s = t.sppd || {};
     const kdSrt = s.kodeSurat || '800.1.11.1';
-    const noSuratLengkap = `${kdSrt}/${t.noSurat}/${kdSek}/${thn}`;
+    const noSptLengkap = `${kdSrt}/${t.noSurat}/${kdSek}/${thn}`;
     const pelaksanaNama = s.pegawaiNama || t.penerimaNama || '-';
     const pelaksanaNip = s.pegawaiNip || '-';
     const pelaksanaGol = s.pegawaiGol || '-';
@@ -1883,13 +1958,14 @@ function cetakPaketSPJ(trxId) {
     const tglKembaliStr = tglIndo(s.tglKembali || t.tanggal);
     const tujuanStr = s.tujuan || 'Dinas Dikbud Kab. Lombok Timur';
 
-    const daftarPenerimaSpd = (t.items && t.items.length > 0 && t.items[0].nama)
-      ? t.items.map(it => {
+    const itemsValid = (t.items || []).filter(it => String(it.nama || '').trim() !== '');
+    const daftarPenerimaSpd = itemsValid.length > 0
+      ? itemsValid.map(it => {
           const pgwMatch = DB.pegawai.find(x => x.nama.toLowerCase() === String(it.nama).trim().toLowerCase());
           const vol = Number(it.vol) || 1;
           const harga = Number(it.harga) || 0;
           return {
-            nama: it.nama,
+            nama: it.nama.trim(),
             nip: pgwMatch ? (pgwMatch.nip || '-') : pelaksanaNip,
             gol: pgwMatch ? (pgwMatch.gol || '-') : pelaksanaGol,
             jabatan: pgwMatch ? (pgwMatch.jabatan || '-') : (it.ket || pelaksanaJab),
@@ -1918,7 +1994,7 @@ function cetakPaketSPJ(trxId) {
       ${getKopHTML()}
       <div class="doc-title" style="margin-bottom:2px;">DAFTAR PENERIMA UANG PERJALANAN DINAS</div>
       <div style="text-align:center;font-size:10pt;line-height:1.35;margin-bottom:12px;">
-        Nomor SPT/SPD: <strong>${noSuratLengkap}</strong><br>
+        Nomor SPT: <strong>${noSptLengkap}</strong><br>
         Tanggal: <strong>${tglStr}</strong>
       </div>
 
@@ -1987,282 +2063,290 @@ function cetakPaketSPJ(trxId) {
       </table>
     </div>`;
 
-    // (B) HALAMAN 1 SPD
-    htmlDocs += `
-    <div class="a4-sheet">
-      ${getKopHTML()}
-      <table class="tbl-clean" style="width:48%;margin-left:auto;font-size:9.5pt;margin-bottom:6px;">
-        <tr><td style="width:85px;">Lembar</td><td style="width:10px;">:</td><td>1, 2</td></tr>
-        <tr><td>Kode No.</td><td>:</td><td>${kdSrt}</td></tr>
-        <tr><td>Nomor</td><td>:</td><td><strong>${noSuratLengkap}</strong></td></tr>
-      </table>
+    // (B) HALAMAN 1 & 2 SPD — DIBUAT MASING-MASING 1 PAKET PER ORANG
+    daftarPenerimaSpd.forEach((pgwSpd, idxSpd) => {
+      const noSpdIndividu = daftarPenerimaSpd.length > 1
+        ? `${kdSrt}/${t.noSurat}.${idxSpd + 1}/${kdSek}/${thn}`
+        : noSptLengkap;
 
-      <div class="doc-title" style="margin:4px 0 10px;">SURAT PERJALANAN DINAS (SPD)</div>
-
-      <table class="tbl-spd">
-        <tr>
-          <td style="width:28px;text-align:center;">1.</td>
-          <td style="width:42%;">Pejabat Pembuat Komitmen</td>
-          <td colspan="2"><strong>${kepsekNama}</strong><br>NIP. ${kepsekNip}</td>
-        </tr>
-        <tr>
-          <td style="text-align:center;">2.</td>
-          <td>Nama / NIP Pegawai yang melaksanakan Perjalanan Dinas</td>
-          <td colspan="2"><strong>${pelaksanaNama}</strong><br>NIP. ${pelaksanaNip}</td>
-        </tr>
-        <tr>
-          <td style="text-align:center;">3.</td>
-          <td>a. Pangkat dan Golongan<br>b. Jabatan / Instansi<br>c. Tingkat Biaya Perjalanan Dinas</td>
-          <td colspan="2">a. ${pelaksanaGol}<br>b. ${pelaksanaJab}<br>c. ${s.tingkat || '-'}</td>
-        </tr>
-        <tr>
-          <td style="text-align:center;">4.</td>
-          <td>Alat Angkut yang digunakan</td>
-          <td colspan="2">${s.angkutan || 'Kendaraan Pribadi'}</td>
-        </tr>
-        <tr>
-          <td style="text-align:center;">5.</td>
-          <td>Maksud Perjalanan Dinas</td>
-          <td colspan="2">${t.uraian}</td>
-        </tr>
-        <tr>
-          <td style="text-align:center;">6.</td>
-          <td>a. Tempat berangkat<br>b. Tempat tujuan</td>
-          <td colspan="2">a. ${s.berangkat || tempat}<br>b. ${tujuanStr}</td>
-        </tr>
-        <tr>
-          <td style="text-align:center;">7.</td>
-          <td>a. Lamanya Perjalanan Dinas<br>b. Tanggal berangkat<br>c. Tanggal harus kembali / tiba di tempat baru *)</td>
-          <td colspan="2">a. ${s.lama || '1 (Satu) Hari Kerja'}<br>b. ${tglBerangkatStr}<br>c. ${tglKembaliStr}</td>
-        </tr>
-        <tr>
-          <td style="text-align:center;">8.</td>
-          <td>Pengikut : Nama<br>1. ${s.pengikut1 || ''}<br>2. ${s.pengikut2 || ''}</td>
-          <td style="width:26%;">Tanggal Lahir<br>1.<br>2.</td>
-          <td>Keterangan<br>1.<br>2.</td>
-        </tr>
-        <tr>
-          <td style="text-align:center;">9.</td>
-          <td>Pembebanan anggaran<br>a. Instansi<br>b. Akun</td>
-          <td colspan="2"><br>a. ${namaSekolah}<br>b. ${t.kodeRekening} (${p.sumberDana || 'BOSP Reguler'})</td>
-        </tr>
-        <tr>
-          <td style="text-align:center;">10.</td>
-          <td>Keterangan Lain-lain</td>
-          <td colspan="2">${s.ketLain || '-'}</td>
-        </tr>
-      </table>
-
-      <div class="no-break" style="width:46%;margin-left:auto;margin-top:14px;font-size:10pt;">
-        <table class="tbl-clean">
-          <tr><td style="width:95px;">Dikeluarkan di</td><td>: ${tempat}</td></tr>
-          <tr><td>Pada tanggal</td><td>: ${tglStr}</td></tr>
+      htmlDocs += `
+      <!-- SPD HALAMAN 1 (${pgwSpd.nama}) -->
+      <div class="a4-sheet">
+        ${getKopHTML()}
+        <table class="tbl-clean" style="width:48%;margin-left:auto;font-size:9.5pt;margin-bottom:6px;">
+          <tr><td style="width:85px;">Lembar</td><td style="width:10px;">:</td><td>1, 2</td></tr>
+          <tr><td>Kode No.</td><td>:</td><td>${kdSrt}</td></tr>
+          <tr><td>Nomor</td><td>:</td><td><strong>${noSpdIndividu}</strong></td></tr>
         </table>
-        <div style="margin-top:6px;text-align:center;">
-          <strong>PEJABAT PEMBUAT KOMITMEN</strong>
-          <div style="height:48px;"></div>
-          <div style="display:inline-block;text-align:left;">
-            <strong><u>${kepsekNama}</u></strong><br>
-            NIP. ${kepsekNip}
+
+        <div class="doc-title" style="margin:4px 0 10px;">SURAT PERJALANAN DINAS (SPD)</div>
+
+        <table class="tbl-spd">
+          <tr>
+            <td style="width:28px;text-align:center;">1.</td>
+            <td style="width:42%;">Pejabat Pembuat Komitmen</td>
+            <td colspan="2"><strong>${kepsekNama}</strong><br>NIP. ${kepsekNip}</td>
+          </tr>
+          <tr>
+            <td style="text-align:center;">2.</td>
+            <td>Nama / NIP Pegawai yang melaksanakan Perjalanan Dinas</td>
+            <td colspan="2"><strong>${pgwSpd.nama}</strong><br>NIP. ${pgwSpd.nip}</td>
+          </tr>
+          <tr>
+            <td style="text-align:center;">3.</td>
+            <td>a. Pangkat dan Golongan<br>b. Jabatan / Instansi<br>c. Tingkat Biaya Perjalanan Dinas</td>
+            <td colspan="2">a. ${pgwSpd.gol}<br>b. ${pgwSpd.jabatan}<br>c. ${s.tingkat || '-'}</td>
+          </tr>
+          <tr>
+            <td style="text-align:center;">4.</td>
+            <td>Alat Angkut yang digunakan</td>
+            <td colspan="2">${s.angkutan || 'Kendaraan Pribadi'}</td>
+          </tr>
+          <tr>
+            <td style="text-align:center;">5.</td>
+            <td>Maksud Perjalanan Dinas</td>
+            <td colspan="2">${t.uraian}</td>
+          </tr>
+          <tr>
+            <td style="text-align:center;">6.</td>
+            <td>a. Tempat berangkat<br>b. Tempat tujuan</td>
+            <td colspan="2">a. ${s.berangkat || tempat}<br>b. ${tujuanStr}</td>
+          </tr>
+          <tr>
+            <td style="text-align:center;">7.</td>
+            <td>a. Lamanya Perjalanan Dinas<br>b. Tanggal berangkat<br>c. Tanggal harus kembali / tiba di tempat baru *)</td>
+            <td colspan="2">a. ${s.lama || '1 (Satu) Hari Kerja'}<br>b. ${tglBerangkatStr}<br>c. ${tglKembaliStr}</td>
+          </tr>
+          <tr>
+            <td style="text-align:center;">8.</td>
+            <td>Pengikut : Nama<br>1. ${s.pengikut1 || ''}<br>2. ${s.pengikut2 || ''}</td>
+            <td style="width:26%;">Tanggal Lahir<br>1.<br>2.</td>
+            <td>Keterangan<br>1.<br>2.</td>
+          </tr>
+          <tr>
+            <td style="text-align:center;">9.</td>
+            <td>Pembebanan anggaran<br>a. Instansi<br>b. Akun</td>
+            <td colspan="2"><br>a. ${namaSekolah}<br>b. ${t.kodeRekening} (${p.sumberDana || 'BOSP Reguler'})</td>
+          </tr>
+          <tr>
+            <td style="text-align:center;">10.</td>
+            <td>Keterangan Lain-lain</td>
+            <td colspan="2">${s.ketLain || '-'}</td>
+          </tr>
+        </table>
+
+        <div class="no-break" style="width:46%;margin-left:auto;margin-top:14px;font-size:10pt;">
+          <table class="tbl-clean">
+            <tr><td style="width:95px;">Dikeluarkan di</td><td>: ${tempat}</td></tr>
+            <tr><td>Pada tanggal</td><td>: ${tglStr}</td></tr>
+          </table>
+          <div style="margin-top:6px;text-align:center;">
+            <strong>PEJABAT PEMBUAT KOMITMEN</strong>
+            <div style="height:48px;"></div>
+            <div style="display:inline-block;text-align:left;">
+              <strong><u>${kepsekNama}</u></strong><br>
+              NIP. ${kepsekNip}
+            </div>
           </div>
         </div>
       </div>
-    </div>
 
-    <!-- (C) HALAMAN 2 SPD -->
-    <div class="a4-sheet">
-      <table class="tbl-visum">
-        <tr>
-          <td style="width:50%;"></td>
-          <td style="width:50%;">
-            <table class="tbl-clean" style="width:100%;">
-              <tr><td style="width:92px;">Berangkat Dari</td><td>: ........................................</td></tr>
-              <tr><td>Ke</td><td>: ........................................</td></tr>
-              <tr><td>Pada Tanggal</td><td>: ........................................</td></tr>
-            </table>
-            <div style="text-align:center;margin-top:6px;">
-              Kepala Sekolah / PPK
-              <div style="height:40px;"></div>
-              <div style="display:inline-block;text-align:left;">
-                (..........................................)<br>
-                NIP. .....................................
+      <!-- SPD HALAMAN 2 VISUM (${pgwSpd.nama}) -->
+      <div class="a4-sheet">
+        <table class="tbl-visum">
+          <tr>
+            <td style="width:50%;"></td>
+            <td style="width:50%;">
+              <table class="tbl-clean" style="width:100%;">
+                <tr><td style="width:92px;">Berangkat Dari</td><td>: ........................................</td></tr>
+                <tr><td>Ke</td><td>: ........................................</td></tr>
+                <tr><td>Pada Tanggal</td><td>: ........................................</td></tr>
+              </table>
+              <div style="text-align:center;margin-top:6px;">
+                Kepala Sekolah / PPK
+                <div style="height:40px;"></div>
+                <div style="display:inline-block;text-align:left;">
+                  (..........................................)<br>
+                  NIP. .....................................
+                </div>
               </div>
-            </div>
-          </td>
-        </tr>
-        <tr>
-          <td>
-            <table class="tbl-clean" style="width:100%;">
-              <tr><td style="width:22px;"><strong>II.</strong></td><td style="width:82px;">Tiba di</td><td>: ........................................</td></tr>
-              <tr><td></td><td>Ke</td><td>: ........................................</td></tr>
-              <tr><td></td><td>Pada Tanggal</td><td>: ........................................</td></tr>
-            </table>
-            <div style="text-align:center;margin-top:6px;">
-              Kepala / Pejabat Berwenang
-              <div style="height:40px;"></div>
-              <div style="display:inline-block;text-align:left;">
-                (..........................................)<br>
-                NIP. .....................................
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <table class="tbl-clean" style="width:100%;">
+                <tr><td style="width:22px;"><strong>II.</strong></td><td style="width:82px;">Tiba di</td><td>: ........................................</td></tr>
+                <tr><td></td><td>Ke</td><td>: ........................................</td></tr>
+                <tr><td></td><td>Pada Tanggal</td><td>: ........................................</td></tr>
+              </table>
+              <div style="text-align:center;margin-top:6px;">
+                Kepala / Pejabat Berwenang
+                <div style="height:40px;"></div>
+                <div style="display:inline-block;text-align:left;">
+                  (..........................................)<br>
+                  NIP. .....................................
+                </div>
               </div>
-            </div>
-          </td>
-          <td>
-            <table class="tbl-clean" style="width:100%;">
-              <tr><td style="width:92px;">Berangkat Dari</td><td>: ........................................</td></tr>
-              <tr><td>Ke</td><td>: ........................................</td></tr>
-              <tr><td>Pada Tanggal</td><td>: ........................................</td></tr>
-            </table>
-            <div style="text-align:center;margin-top:6px;">
-              Kepala / Pejabat Berwenang
-              <div style="height:40px;"></div>
-              <div style="display:inline-block;text-align:left;">
-                (..........................................)<br>
-                NIP. .....................................
+            </td>
+            <td>
+              <table class="tbl-clean" style="width:100%;">
+                <tr><td style="width:92px;">Berangkat Dari</td><td>: ........................................</td></tr>
+                <tr><td>Ke</td><td>: ........................................</td></tr>
+                <tr><td>Pada Tanggal</td><td>: ........................................</td></tr>
+              </table>
+              <div style="text-align:center;margin-top:6px;">
+                Kepala / Pejabat Berwenang
+                <div style="height:40px;"></div>
+                <div style="display:inline-block;text-align:left;">
+                  (..........................................)<br>
+                  NIP. .....................................
+                </div>
               </div>
-            </div>
-          </td>
-        </tr>
-        <tr>
-          <td>
-            <table class="tbl-clean" style="width:100%;">
-              <tr><td style="width:22px;"><strong>III.</strong></td><td style="width:82px;">Tiba di</td><td>: ........................................</td></tr>
-              <tr><td></td><td>Ke</td><td>: ........................................</td></tr>
-              <tr><td></td><td>Pada Tanggal</td><td>: ........................................</td></tr>
-            </table>
-            <div style="text-align:center;margin-top:6px;">
-              Kepala
-              <div style="height:38px;"></div>
-              <div style="display:inline-block;text-align:left;">
-                (..........................................)<br>
-                NIP. .....................................
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <table class="tbl-clean" style="width:100%;">
+                <tr><td style="width:22px;"><strong>III.</strong></td><td style="width:82px;">Tiba di</td><td>: ........................................</td></tr>
+                <tr><td></td><td>Ke</td><td>: ........................................</td></tr>
+                <tr><td></td><td>Pada Tanggal</td><td>: ........................................</td></tr>
+              </table>
+              <div style="text-align:center;margin-top:6px;">
+                Kepala
+                <div style="height:38px;"></div>
+                <div style="display:inline-block;text-align:left;">
+                  (..........................................)<br>
+                  NIP. .....................................
+                </div>
               </div>
-            </div>
-          </td>
-          <td>
-            <table class="tbl-clean" style="width:100%;">
-              <tr><td style="width:92px;">Berangkat Dari</td><td>: ........................................</td></tr>
-              <tr><td>Ke</td><td>: ........................................</td></tr>
-              <tr><td>Pada Tanggal</td><td>: ........................................</td></tr>
-            </table>
-            <div style="text-align:center;margin-top:6px;">
-              Kepala
-              <div style="height:38px;"></div>
-              <div style="display:inline-block;text-align:left;">
-                (..........................................)<br>
-                NIP. .....................................
+            </td>
+            <td>
+              <table class="tbl-clean" style="width:100%;">
+                <tr><td style="width:92px;">Berangkat Dari</td><td>: ........................................</td></tr>
+                <tr><td>Ke</td><td>: ........................................</td></tr>
+                <tr><td>Pada Tanggal</td><td>: ........................................</td></tr>
+              </table>
+              <div style="text-align:center;margin-top:6px;">
+                Kepala
+                <div style="height:38px;"></div>
+                <div style="display:inline-block;text-align:left;">
+                  (..........................................)<br>
+                  NIP. .....................................
+                </div>
               </div>
-            </div>
-          </td>
-        </tr>
-        <tr>
-          <td>
-            <table class="tbl-clean" style="width:100%;">
-              <tr><td style="width:22px;"><strong>IV.</strong></td><td style="width:82px;">Tiba di</td><td>: ........................................</td></tr>
-              <tr><td></td><td>Ke</td><td>: ........................................</td></tr>
-              <tr><td></td><td>Pada Tanggal</td><td>: ........................................</td></tr>
-            </table>
-            <div style="text-align:center;margin-top:6px;">
-              Kepala
-              <div style="height:38px;"></div>
-              <div style="display:inline-block;text-align:left;">
-                (..........................................)<br>
-                NIP. .....................................
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <table class="tbl-clean" style="width:100%;">
+                <tr><td style="width:22px;"><strong>IV.</strong></td><td style="width:82px;">Tiba di</td><td>: ........................................</td></tr>
+                <tr><td></td><td>Ke</td><td>: ........................................</td></tr>
+                <tr><td></td><td>Pada Tanggal</td><td>: ........................................</td></tr>
+              </table>
+              <div style="text-align:center;margin-top:6px;">
+                Kepala
+                <div style="height:38px;"></div>
+                <div style="display:inline-block;text-align:left;">
+                  (..........................................)<br>
+                  NIP. .....................................
+                </div>
               </div>
-            </div>
-          </td>
-          <td>
-            <table class="tbl-clean" style="width:100%;">
-              <tr><td style="width:92px;">Berangkat Dari</td><td>: ........................................</td></tr>
-              <tr><td>Ke</td><td>: ........................................</td></tr>
-              <tr><td>Pada Tanggal</td><td>: ........................................</td></tr>
-            </table>
-            <div style="text-align:center;margin-top:6px;">
-              Kepala
-              <div style="height:38px;"></div>
-              <div style="display:inline-block;text-align:left;">
-                (..........................................)<br>
-                NIP. .....................................
+            </td>
+            <td>
+              <table class="tbl-clean" style="width:100%;">
+                <tr><td style="width:92px;">Berangkat Dari</td><td>: ........................................</td></tr>
+                <tr><td>Ke</td><td>: ........................................</td></tr>
+                <tr><td>Pada Tanggal</td><td>: ........................................</td></tr>
+              </table>
+              <div style="text-align:center;margin-top:6px;">
+                Kepala
+                <div style="height:38px;"></div>
+                <div style="display:inline-block;text-align:left;">
+                  (..........................................)<br>
+                  NIP. .....................................
+                </div>
               </div>
-            </div>
-          </td>
-        </tr>
-        <tr>
-          <td>
-            <table class="tbl-clean" style="width:100%;">
-              <tr><td style="width:22px;"><strong>V.</strong></td><td style="width:82px;">Tiba di</td><td>: ........................................</td></tr>
-              <tr><td></td><td>Ke</td><td>: ........................................</td></tr>
-              <tr><td></td><td>Pada Tanggal</td><td>: ........................................</td></tr>
-            </table>
-            <div style="text-align:center;margin-top:6px;">
-              Kepala
-              <div style="height:38px;"></div>
-              <div style="display:inline-block;text-align:left;">
-                (..........................................)<br>
-                NIP. .....................................
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <table class="tbl-clean" style="width:100%;">
+                <tr><td style="width:22px;"><strong>V.</strong></td><td style="width:82px;">Tiba di</td><td>: ........................................</td></tr>
+                <tr><td></td><td>Ke</td><td>: ........................................</td></tr>
+                <tr><td></td><td>Pada Tanggal</td><td>: ........................................</td></tr>
+              </table>
+              <div style="text-align:center;margin-top:6px;">
+                Kepala
+                <div style="height:38px;"></div>
+                <div style="display:inline-block;text-align:left;">
+                  (..........................................)<br>
+                  NIP. .....................................
+                </div>
               </div>
-            </div>
-          </td>
-          <td>
-            <table class="tbl-clean" style="width:100%;">
-              <tr><td style="width:92px;">Berangkat Dari</td><td>: ........................................</td></tr>
-              <tr><td>Ke</td><td>: ........................................</td></tr>
-              <tr><td>Pada Tanggal</td><td>: ........................................</td></tr>
-            </table>
-            <div style="text-align:center;margin-top:6px;">
-              Kepala
-              <div style="height:38px;"></div>
-              <div style="display:inline-block;text-align:left;">
-                (..........................................)<br>
-                NIP. .....................................
+            </td>
+            <td>
+              <table class="tbl-clean" style="width:100%;">
+                <tr><td style="width:92px;">Berangkat Dari</td><td>: ........................................</td></tr>
+                <tr><td>Ke</td><td>: ........................................</td></tr>
+                <tr><td>Pada Tanggal</td><td>: ........................................</td></tr>
+              </table>
+              <div style="text-align:center;margin-top:6px;">
+                Kepala
+                <div style="height:38px;"></div>
+                <div style="display:inline-block;text-align:left;">
+                  (..........................................)<br>
+                  NIP. .....................................
+                </div>
               </div>
-            </div>
-          </td>
-        </tr>
-        <tr>
-          <td>
-            <table class="tbl-clean" style="width:100%;">
-              <tr><td style="width:22px;"><strong>VI.</strong></td><td style="width:82px;">Tiba di</td><td>: ........................................</td></tr>
-              <tr><td></td><td>Ke</td><td>: ........................................</td></tr>
-              <tr><td></td><td>Pada Tanggal</td><td>: ........................................</td></tr>
-            </table>
-            <div style="text-align:center;margin-top:6px;">
-              Kepala Sekolah / PPK
-              <div style="height:40px;"></div>
-              <div style="display:inline-block;text-align:left;">
-                (..........................................)<br>
-                NIP. .....................................
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <table class="tbl-clean" style="width:100%;">
+                <tr><td style="width:22px;"><strong>VI.</strong></td><td style="width:82px;">Tiba di</td><td>: ........................................</td></tr>
+                <tr><td></td><td>Ke</td><td>: ........................................</td></tr>
+                <tr><td></td><td>Pada Tanggal</td><td>: ........................................</td></tr>
+              </table>
+              <div style="text-align:center;margin-top:6px;">
+                Kepala Sekolah / PPK
+                <div style="height:40px;"></div>
+                <div style="display:inline-block;text-align:left;">
+                  (..........................................)<br>
+                  NIP. .....................................
+                </div>
               </div>
-            </div>
-          </td>
-          <td style="font-size:8.6pt;text-align:justify;">
-            Telah diperiksa dengan keterangan bahwa perjalanan tersebut atas perintahnya dan semata-mata untuk kepentingan jabatan dalam waktu yang sesingkat-singkatnya.
-            <div style="text-align:center;margin-top:8px;">
-              <strong>PEJABAT PEMBUAT KOMITMEN</strong>
-              <div style="height:40px;"></div>
-              <div style="display:inline-block;text-align:left;">
-                <strong><u>(${kepsekNama})</u></strong><br>
-                NIP. ${kepsekNip}
+            </td>
+            <td style="font-size:8.6pt;text-align:justify;">
+              Telah diperiksa dengan keterangan bahwa perjalanan tersebut atas perintahnya dan semata-mata untuk kepentingan jabatan dalam waktu yang sesingkat-singkatnya.
+              <div style="text-align:center;margin-top:8px;">
+                <strong>PEJABAT PEMBUAT KOMITMEN</strong>
+                <div style="height:40px;"></div>
+                <div style="display:inline-block;text-align:left;">
+                  <strong><u>(${kepsekNama})</u></strong><br>
+                  NIP. ${kepsekNip}
+                </div>
               </div>
-            </div>
-          </td>
-        </tr>
-        <tr>
-          <td colspan="2"><strong>VII. CATATAN LAIN-LAIN :</strong> ${s.ketLain || '-'}</td>
-        </tr>
-        <tr>
-          <td colspan="2" style="font-size:8.5pt;text-align:justify;">
-            <strong>VIII. PERHATIAN :</strong><br>
-            Pejabat yang berwenang menerbitkan SPD dan Pegawai yang melakukan perjalanan dinas, para Pejabat yang mengesahkan tanggal berangkat/tiba, serta bendahara yang bertanggungjawab berdasarkan Peraturan Keuangan Negara apabila Negara mendapat rugi akibat kesalahan dan kealfaannya.
-          </td>
-        </tr>
-      </table>
-    </div>
+            </td>
+          </tr>
+          <tr>
+            <td colspan="2"><strong>VII. CATATAN LAIN-LAIN :</strong> ${s.ketLain || '-'}</td>
+          </tr>
+          <tr>
+            <td colspan="2" style="font-size:8.5pt;text-align:justify;">
+              <strong>VIII. PERHATIAN :</strong><br>
+              Pejabat yang berwenang menerbitkan SPD dan Pegawai yang melakukan perjalanan dinas, para Pejabat yang mengesahkan tanggal berangkat/tiba, serta bendahara yang bertanggungjawab berdasarkan Peraturan Keuangan Negara apabila Negara mendapat rugi akibat kesalahan dan kealfaannya.
+            </td>
+          </tr>
+        </table>
+      </div>`;
+    });
 
-    <!-- (D) HALAMAN 3: SURAT PERINTAH TUGAS (SPT) -->
+    // (C) SURAT PERINTAH TUGAS (SPT) — 1 SURAT KOLEKTIF UNTUK SEMUA PELAKSANA
+    htmlDocs += `
     <div class="a4-sheet">
       ${getKopHTML()}
       <div class="doc-title" style="margin-bottom:2px;">SURAT PERINTAH TUGAS</div>
-      <div style="text-align:center;margin-bottom:16px;font-weight:bold;">NOMOR : ${noSuratLengkap}</div>
+      <div style="text-align:center;margin-bottom:16px;font-weight:bold;">NOMOR : ${noSptLengkap}</div>
 
       <p style="margin-bottom:8px;">Yang bertanda tangan di bawah ini :</p>
       <table class="tbl-clean" style="width:100%;margin-left:18px;margin-bottom:12px;">
