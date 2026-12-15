@@ -405,7 +405,7 @@
             <input type="text" id="trxKodeRek" placeholder="Contoh: 5.1.02.04.01.0003">
           </div>
           <div class="form-group">
-            <label>Nomor Urut Surat (SPT / SPD / Pesanan)</label>
+            <label>Nomor Urut Surat (SPT / SPD / Pesanan / Undangan)</label>
             <input type="text" id="trxNoSurat" placeholder="Contoh: 004">
           </div>
           <div class="form-group">
@@ -480,6 +480,44 @@
           </div>
         </div>
 
+        <!-- PANEL ISIAN KHUSUS MAMIN RAPAT / KEGIATAN -->
+        <div id="boxRapat" style="display:none;background:#eff6ff;border:1.5px solid #93c5fd;border-radius:10px;padding:14px;margin-bottom:14px;">
+          <div style="font-weight:700;color:#1d4ed8;margin-bottom:10px;font-size:13.5px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+            <span>📋 Isian Kelengkapan Rapat / Kegiatan (Untuk Undangan, Daftar Hadir, Notulen & Berita Acara)</span>
+            <span class="badge" style="background:#dbeafe;color:#1e40af;">Klik "+ Muat Semua Pegawai" di bawah agar Daftar Hadir & Penerima otomatis terisi</span>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Tanggal Pelaksanaan Rapat / Kegiatan</label>
+              <input type="date" id="rptTanggal">
+            </div>
+            <div class="form-group">
+              <label>Waktu Pelaksanaan</label>
+              <input type="text" id="rptWaktu" value="09.00 Wita s.d. Selesai" placeholder="Contoh: 09.00 Wita s.d. Selesai">
+            </div>
+            <div class="form-group">
+              <label>Tempat Pelaksanaan</label>
+              <input type="text" id="rptTempat" value="Ruang Guru SD Negeri 2 Pringgabaya Utara">
+            </div>
+            <div class="form-group">
+              <label>Sasaran Undangan (Kepada Yth.)</label>
+              <input type="text" id="rptSasaran" value="Bapak/Ibu Dewan Guru dan Staf SD Negeri 2 Pringgabaya Utara">
+            </div>
+            <div class="form-group">
+              <label>Pimpinan Rapat</label>
+              <input type="text" id="rptPimpinan" value="DENI SULISTIAWAN, S.Pd.Gr">
+            </div>
+            <div class="form-group">
+              <label>Notulis / Sekretaris Rapat</label>
+              <input type="text" id="rptNotulis" value="ALIMUDIN, S.Pd">
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Pokok Bahasan / Hasil Keputusan Rapat (Untuk Isi Notulen & Berita Acara)</label>
+            <textarea id="rptNotulen" rows="3" placeholder="Tuliskan poin-poin pembahasan dan kesepakatan rapat (jika dikosongkan akan terisi format standar sesuai kegiatan)..."></textarea>
+          </div>
+        </div>
+
         <div class="form-grid">
           <div class="form-group">
             <label>Nama Penerima di Kuitansi (Toko / Pegawai Pelaksana)</label>
@@ -501,7 +539,7 @@
 
         <div class="form-group">
           <label>Untuk Pembayaran / Maksud Perjalanan Dinas</label>
-          <input type="text" id="trxUraian" placeholder="Contoh: Konsultasi Pengisian ARKAS dan BOS TW 3 2026">
+          <input type="text" id="trxUraian" placeholder="Contoh: Belanja Konsumsi Rapat Penyusunan RKAS Tahun 2026">
         </div>
 
         <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:12px;margin-bottom:12px;">
@@ -1092,17 +1130,26 @@ function renderAll() {
 function onJenisChange() {
   const j = document.getElementById('trxJenis').value;
   const isSppd = (j === 'Perjalanan Dinas');
+  const isRapat = ['Mamin Rapat', 'Mamin Kegiatan'].includes(j);
   document.getElementById('boxSppd').style.display = isSppd ? 'block' : 'none';
+  document.getElementById('boxRapat').style.display = isRapat ? 'block' : 'none';
 
   const isOrg = ['Honor', 'Mamin Rapat', 'Mamin Kegiatan', 'Perjalanan Dinas', 'Upah Pekerja', 'Jasa Pelatih'].includes(j);
   document.getElementById('labelRincian').textContent = isSppd
     ? 'Daftar Penerima Uang Perjalanan Dinas & Pelaksana (Jika 2+ Orang, SPD Otomatis Dibuat 1 per Orang)'
-    : (isOrg ? 'Daftar Pegawai / Penerima / Peserta Kegiatan' : 'Rincian Item Barang / Jasa (Untuk Lampiran & BAST)');
+    : (isRapat
+      ? 'Daftar Peserta Rapat / Penerima Konsumsi Mamin (Untuk Daftar Hadir & Daftar Penerima)'
+      : (isOrg ? 'Daftar Pegawai / Penerima / Peserta Kegiatan' : 'Rincian Item Barang / Jasa (Untuk Lampiran & BAST)'));
 
+  const tgl = document.getElementById('trxTanggal').value || new Date().toISOString().slice(0, 10);
   if (isSppd) {
-    const tgl = document.getElementById('trxTanggal').value || new Date().toISOString().slice(0, 10);
     if (!document.getElementById('sppdTglBerangkat').value) document.getElementById('sppdTglBerangkat').value = tgl;
     if (!document.getElementById('sppdTglKembali').value) document.getElementById('sppdTglKembali').value = tgl;
+  }
+  if (isRapat) {
+    if (!document.getElementById('rptTanggal').value) document.getElementById('rptTanggal').value = tgl;
+    if (!document.getElementById('rptTempat').value) document.getElementById('rptTempat').value = 'Ruang Guru ' + (DB.profil.sekolah || 'SD Negeri 2 Pringgabaya Utara');
+    if (!document.getElementById('rptPimpinan').value) document.getElementById('rptPimpinan').value = DB.profil.kepsekNama || 'DENI SULISTIAWAN, S.Pd.Gr';
   }
 }
 
@@ -1152,11 +1199,13 @@ function tambahBarisItem(item = { nama: '', ket: '', vol: 1, satuan: 'paket', ha
 }
 
 function muatSemuaPegawai() {
+  const jenis = document.getElementById('trxJenis').value;
+  const isMamin = ['Mamin Rapat', 'Mamin Kegiatan'].includes(jenis);
   FORM_ITEMS = DB.pegawai.map(p => ({
     nama: p.nama,
-    ket: p.jabatan + (p.nip ? ' (' + p.nip + ')' : ''),
+    ket: p.jabatan,
     vol: 1,
-    satuan: 'OH',
+    satuan: isMamin ? 'Kotak / Paket' : 'OH',
     harga: 0,
     pajak: 0
   }));
@@ -1171,7 +1220,7 @@ function renderFormItems() {
     grandTotal += sub;
     return `<tr>
       <td><input type="text" value="${it.nama}" onchange="FORM_ITEMS[${i}].nama=this.value" placeholder="Nama barang / pegawai"></td>
-      <td><input type="text" value="${it.ket}" onchange="FORM_ITEMS[${i}].ket=this.value" placeholder="Merk / Jabatan & NIP"></td>
+      <td><input type="text" value="${it.ket}" onchange="FORM_ITEMS[${i}].ket=this.value" placeholder="Merk / Jabatan"></td>
       <td><input type="number" value="${it.vol}" onchange="FORM_ITEMS[${i}].vol=Number(this.value);renderFormItems()"></td>
       <td><input type="text" value="${it.satuan}" onchange="FORM_ITEMS[${i}].satuan=this.value"></td>
       <td><input type="number" value="${it.harga}" onchange="FORM_ITEMS[${i}].harga=Number(this.value);renderFormItems()"></td>
@@ -1188,6 +1237,7 @@ function resetFormTrx() {
   document.getElementById('formTrxTitle').textContent = 'Input Transaksi SPJ Baru';
   document.getElementById('trxUraian').value = '';
   document.getElementById('trxNoBukti').value = '';
+  document.getElementById('rptNotulen').value = '';
   document.getElementById('trxTanpaToko').checked = false;
   toggleSaksiBox();
   FORM_ITEMS = [];
@@ -1198,7 +1248,7 @@ async function simpanTransaksi() {
   const jenis = document.getElementById('trxJenis').value;
   const tanggal = document.getElementById('trxTanggal').value || new Date().toISOString().slice(0, 10);
   const uraian = document.getElementById('trxUraian').value.trim();
-  if (!uraian) return alert('Isi uraian pembayaran / maksud perjalanan dinas terlebih dahulu!');
+  if (!uraian) return alert('Isi uraian pembayaran / maksud kegiatan terlebih dahulu!');
 
   const total = FORM_ITEMS.reduce((a, b) => a + ((Number(b.vol) || 0) * (Number(b.harga) || 0)), 0);
   const sppdPgwId = document.getElementById('sppdPegawai').value;
@@ -1222,6 +1272,15 @@ async function simpanTransaksi() {
     tanpaToko: document.getElementById('trxTanpaToko').checked,
     saksi1: document.getElementById('trxSaksi1').value.trim(),
     saksi2: document.getElementById('trxSaksi2').value.trim(),
+    rapat: {
+      tanggal: document.getElementById('rptTanggal').value || tanggal,
+      waktu: document.getElementById('rptWaktu').value.trim() || '09.00 Wita s.d. Selesai',
+      tempat: document.getElementById('rptTempat').value.trim() || ('Ruang Guru ' + (DB.profil.sekolah || 'SD Negeri 2 Pringgabaya Utara')),
+      sasaran: document.getElementById('rptSasaran').value.trim() || 'Bapak/Ibu Dewan Guru dan Staf SD Negeri 2 Pringgabaya Utara',
+      pimpinan: document.getElementById('rptPimpinan').value.trim() || (DB.profil.kepsekNama || 'DENI SULISTIAWAN, S.Pd.Gr'),
+      notulis: document.getElementById('rptNotulis').value.trim() || 'ALIMUDIN, S.Pd',
+      notulen: document.getElementById('rptNotulen').value.trim()
+    },
     sppd: {
       pegawaiId: sppdPgwId,
       pegawaiNama: sppdPgwObj.nama || document.getElementById('trxPenerimaNama').value.trim(),
@@ -1681,6 +1740,20 @@ function tglIndo(val) {
   return !isNaN(dt.getTime()) ? `${dt.getDate()} ${bln[dt.getMonth()]} ${dt.getFullYear()}` : s;
 }
 
+function namaHariIndo(val) {
+  if (!val) return '....................';
+  const hari = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+  const s = String(val).trim();
+  let dt;
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+    const p = s.slice(0, 10).split('-');
+    dt = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  } else {
+    dt = new Date(s);
+  }
+  return !isNaN(dt.getTime()) ? hari[dt.getDay()] : '....................';
+}
+
 function getKopHTML() {
   const p = DB.profil;
   const kiriHTML = p.logoKiri ? `<img src="${p.logoKiri}" class="kop-logo-img" alt="Logo Kabupaten">` : `<div class="kop-logo-spacer"></div>`;
@@ -1869,13 +1942,245 @@ function cetakPaketSPJ(trxId) {
     </div>`;
   }
 
-  // 3. DAFTAR PENERIMA
-  if (['Honor', 'Upah Pekerja', 'Jasa Pelatih', 'Mamin Rapat', 'Mamin Kegiatan'].includes(t.jenisPembayaran)) {
-    const tanpaNominal = ['Mamin Rapat', 'Mamin Kegiatan'].includes(t.jenisPembayaran);
+  // 3A. KELENGKAPAN LENGKAP MAMIN RAPAT & MAMIN KEGIATAN
+  if (['Mamin Rapat', 'Mamin Kegiatan'].includes(t.jenisPembayaran)) {
+    const isRapat = (t.jenisPembayaran === 'Mamin Rapat');
+    const r = t.rapat || {};
+    const tglRapatRaw = r.tanggal || t.tanggal;
+    const tglRapatStr = tglIndo(tglRapatRaw);
+    const hariRapatStr = namaHariIndo(tglRapatRaw);
+    const waktuRapatStr = r.waktu || '09.00 Wita s.d. Selesai';
+    const tempatRapatStr = r.tempat || ('Ruang Guru ' + namaSekolah);
+    const sasaranStr = r.sasaran || ('Bapak/Ibu Dewan Guru dan Staf ' + namaSekolah);
+    const pimpinanStr = r.pimpinan || kepsekNama;
+    const notulisStr = r.notulis || 'ALIMUDIN, S.Pd';
+    const noUndangan = `400.3.5.6/${t.noSurat}/${kdSek}/${thn}`;
+    const noBaRapat = `400.3.5.6/${t.noSurat}.BA/${kdSek}/${thn}`;
+
+    const pesertaList = (t.items && t.items.filter(it => String(it.nama || '').trim() !== '').length > 0)
+      ? t.items.filter(it => String(it.nama || '').trim() !== '')
+      : DB.pegawai.map(pg => ({ nama: pg.nama, ket: pg.jabatan, vol: 1, satuan: 'Kotak' }));
+
+    const notulenHtml = (r.notulen && r.notulen.trim() !== '')
+      ? r.notulen.trim().split('\n').map(baris => `<p style="margin-bottom:5px;text-align:justify;">${baris}</p>`).join('')
+      : `<ol style="margin-left:20px;line-height:1.45;text-align:justify;">
+          <li>Pembukaan rapat dipimpin langsung oleh Kepala Sekolah (${pimpinanStr}) dengan menyampaikan maksud dan tujuan pelaksanaan kegiatan <strong>${t.uraian}</strong>.</li>
+          <li>Pemaparan program kerja, pembagian tugas, serta sinkronisasi kebutuhan sekolah bersama seluruh dewan guru dan tenaga kependidikan ${namaSekolah}.</li>
+          <li>Seluruh peserta rapat menyepakati hasil pembahasan untuk segera ditindaklanjuti dan dilaksanakan sesuai jadwal serta ketentuan pengelolaan dana BOSP Tahun Anggaran ${thn}.</li>
+        </ol>`;
+
+    // (1) SURAT UNDANGAN RAPAT (Khusus Mamin Rapat)
+    if (isRapat) {
+      htmlDocs += `
+      <div class="a4-sheet">
+        ${getKopHTML()}
+        <table class="tbl-clean" style="width:100%;margin-bottom:14px;">
+          <tr>
+            <td style="width:58%;">
+              <table class="tbl-clean">
+                <tr><td style="width:72px;">Nomor</td><td style="width:10px;">:</td><td><strong>${noUndangan}</strong></td></tr>
+                <tr><td>Lampiran</td><td>:</td><td>-</td></tr>
+                <tr><td>Perihal</td><td>:</td><td><strong>Undangan Rapat</strong></td></tr>
+              </table>
+            </td>
+            <td>
+              ${tempat}, ${tglStr}<br>
+              Kepada Yth.<br>
+              <strong>${sasaranStr}</strong><br>
+              di -<br>
+              <span style="margin-left:20px;">Tempat</span>
+            </td>
+          </tr>
+        </table>
+
+        <p style="margin-bottom:8px;"><em>Assalamu'alaikum Warahmatullahi Wabarakatuh.</em></p>
+        <p style="text-indent:28px;text-align:justify;margin-bottom:10px;">
+          Dengan hormat, dalam rangka pelaksanaan kegiatan <strong>${t.uraian}</strong> di ${namaSekolah} Tahun Anggaran ${thn}, kami mengharap kehadiran Bapak/Ibu pada:
+        </p>
+
+        <table class="tbl-clean" style="width:100%;margin-left:28px;margin-bottom:12px;">
+          <tr><td style="width:120px;">Hari / Tanggal</td><td style="width:12px;">:</td><td><strong>${hariRapatStr}, ${tglRapatStr}</strong></td></tr>
+          <tr><td>Waktu</td><td>:</td><td>${waktuRapatStr}</td></tr>
+          <tr><td>Tempat</td><td>:</td><td>${tempatRapatStr}</td></tr>
+          <tr><td>Acara</td><td>:</td><td>${t.uraian}</td></tr>
+        </table>
+
+        <p style="text-indent:28px;text-align:justify;margin-bottom:8px;">
+          Mengingat pentingnya acara tersebut, dimohon kehadiran Bapak/Ibu tepat pada waktunya.
+        </p>
+        <p style="text-indent:28px;text-align:justify;margin-bottom:14px;">
+          Demikian surat undangan ini kami sampaikan, atas perhatian dan kehadirannya diucapkan terima kasih.
+        </p>
+        <p><em>Wassalamu'alaikum Warahmatullahi Wabarakatuh.</em></p>
+
+        <div class="no-break" style="width:45%;margin-left:auto;text-align:center;margin-top:26px;">
+          Kepala Sekolah
+          <div style="height:54px;"></div>
+          <div style="display:inline-block;text-align:left;">
+            <strong><u>${kepsekNama}</u></strong><br>
+            NIP. ${kepsekNip}
+          </div>
+        </div>
+      </div>`;
+    }
+
+    // (2) DAFTAR HADIR RAPAT / KEGIATAN
     htmlDocs += `
     <div class="a4-sheet">
       ${getKopHTML()}
-      <div class="doc-title" style="margin-bottom:2px;">${tanpaNominal ? 'DAFTAR PENERIMA KONSUMSI / MAMIN' : 'DAFTAR PENERIMA ' + t.jenisPembayaran.toUpperCase()}</div>
+      <div class="doc-title" style="margin-bottom:2px;">${isRapat ? 'DAFTAR HADIR PESERTA RAPAT' : 'DAFTAR HADIR KEGIATAN'}</div>
+      <div style="text-align:center;font-size:10pt;line-height:1.35;margin-bottom:10px;">
+        Kegiatan: <strong>${t.uraian}</strong><br>
+        Hari / Tanggal: ${hariRapatStr}, ${tglRapatStr} • Tempat: ${tempatRapatStr}
+      </div>
+
+      <table class="tbl-doc">
+        <thead>
+          <tr>
+            <th style="width:6%;">No</th>
+            <th style="width:40%;">Nama Peserta</th>
+            <th style="width:28%;">Jabatan / Unsur</th>
+            <th style="width:26%;">Tanda Tangan</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${pesertaList.map((it, i) => `<tr>
+            <td style="text-align:center;">${i + 1}</td>
+            <td><span class="nama-pegawai-cell">${it.nama}</span></td>
+            <td style="font-size:9.3pt;">${it.ket || '-'}</td>
+            <td style="text-align:left;height:30px;white-space:nowrap;${i % 2 === 1 ? 'padding-left:38px;' : ''}">${i + 1}. .................</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+
+      <div class="no-break" style="width:45%;margin-left:auto;text-align:center;margin-top:20px;">
+        ${tempat}, ${tglRapatStr}<br>
+        Kepala Sekolah
+        <div style="height:50px;"></div>
+        <div style="display:inline-block;text-align:left;">
+          <strong><u>${kepsekNama}</u></strong><br>
+          NIP. ${kepsekNip}
+        </div>
+      </div>
+    </div>`;
+
+    // (3) DAFTAR PENERIMA KONSUMSI / MAMIN (TANPA NOMINAL)
+    htmlDocs += `
+    <div class="a4-sheet">
+      ${getKopHTML()}
+      <div class="doc-title" style="margin-bottom:2px;">DAFTAR PENERIMA KONSUMSI / MAMIN</div>
+      <div style="text-align:center;font-size:10pt;line-height:1.35;margin-bottom:10px;">
+        Kegiatan: ${t.uraian}<br>
+        Tanggal: <strong>${tglRapatStr}</strong>
+      </div>
+      <table class="tbl-doc">
+        <thead>
+          <tr>
+            <th style="width:6%;text-align:center;">No</th>
+            <th style="width:36%;">Nama Penerima</th>
+            <th style="width:22%;">Jabatan / Keterangan</th>
+            <th style="width:18%;">Jenis Konsumsi</th>
+            <th style="width:18%;text-align:center;">Tanda Tangan</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${pesertaList.map((it, i) => `<tr>
+            <td style="text-align:center;">${i + 1}</td>
+            <td><span class="nama-pegawai-cell">${it.nama}</span></td>
+            <td style="font-size:9.2pt;">${it.ket || '-'}</td>
+            <td style="text-align:center;">${it.vol || 1} ${it.satuan || 'Kotak'}</td>
+            <td style="text-align:left;height:30px;white-space:nowrap;">${i + 1}. .................</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+      <table class="tbl-clean no-break" style="width:100%;margin-top:20px;text-align:center;">
+        <tr>
+          <td style="width:50%;">Mengetahui,<br>Kepala Sekolah<br><br><br><br><strong><u>${kepsekNama}</u></strong><br>NIP. ${kepsekNip}</td>
+          <td style="width:50%;">${tempat}, ${tglStr}<br>Bendahara BOS<br><br><br><br><strong><u>${bendaharaNama}</u></strong><br>NIP. ${bendaharaNip}</td>
+        </tr>
+      </table>
+    </div>`;
+
+    // (4) NOTULEN RAPAT & (5) BERITA ACARA RAPAT (Khusus Mamin Rapat)
+    if (isRapat) {
+      htmlDocs += `
+      <div class="a4-sheet">
+        ${getKopHTML()}
+        <div class="doc-title" style="margin-bottom:12px;">NOTULEN RAPAT</div>
+
+        <table class="tbl-clean" style="width:100%;margin-bottom:12px;font-size:10.5pt;">
+          <tr><td style="width:150px;">Nama Kegiatan / Rapat</td><td style="width:12px;">:</td><td><strong>${t.uraian}</strong></td></tr>
+          <tr><td>Hari / Tanggal</td><td>:</td><td>${hariRapatStr}, ${tglRapatStr}</td></tr>
+          <tr><td>Waktu</td><td>:</td><td>${waktuRapatStr}</td></tr>
+          <tr><td>Tempat</td><td>:</td><td>${tempatRapatStr}</td></tr>
+          <tr><td>Pimpinan Rapat</td><td>:</td><td>${pimpinanStr}</td></tr>
+          <tr><td>Notulis</td><td>:</td><td>${notulisStr}</td></tr>
+          <tr><td>Jumlah Peserta Hadir</td><td>:</td><td>${pesertaList.length} Orang (Daftar Hadir Terlampir)</td></tr>
+        </table>
+
+        <div style="border:1px solid #000;padding:10px 12px;min-height:260px;">
+          <div style="font-weight:bold;text-decoration:underline;margin-bottom:8px;">Jalannya Rapat & Pokok-Pokok Keputusan :</div>
+          ${notulenHtml}
+        </div>
+
+        <table class="tbl-clean no-break" style="width:100%;margin-top:24px;text-align:center;">
+          <tr>
+            <td style="width:50%;">
+              Mengetahui,<br>Pimpinan Rapat / Kepala Sekolah
+              <div style="height:52px;"></div>
+              <strong><u>${pimpinanStr}</u></strong><br>NIP. ${kepsekNip}
+            </td>
+            <td style="width:50%;">
+              ${tempat}, ${tglRapatStr}<br>Notulis Rapat
+              <div style="height:52px;"></div>
+              <strong><u>${notulisStr}</u></strong>
+            </td>
+          </tr>
+        </table>
+      </div>
+
+      <div class="a4-sheet">
+        ${getKopHTML()}
+        <div class="doc-title" style="margin-bottom:2px;">BERITA ACARA RAPAT</div>
+        <div style="text-align:center;margin-bottom:14px;">Nomor : ${noBaRapat}</div>
+
+        <p style="text-indent:28px;text-align:justify;margin-bottom:10px;">
+          Pada hari ini <strong>${hariRapatStr}</strong> tanggal <strong>${tglRapatStr}</strong> bertempat di <strong>${tempatRapatStr}</strong>, telah dilaksanakan rapat dalam rangka <strong>${t.uraian}</strong> yang dihadiri oleh Kepala Sekolah, Dewan Guru, dan Staf ${namaSekolah} sebagaimana tercantum dalam daftar hadir terlampir.
+        </p>
+
+        <div style="margin:10px 0;">
+          <strong>Hasil Kesepakatan Rapat :</strong>
+          <div style="margin-top:6px;">${notulenHtml}</div>
+        </div>
+
+        <p style="text-indent:28px;text-align:justify;margin-top:10px;">
+          Demikian Berita Acara Rapat ini dibuat dengan sebenarnya untuk dipergunakan sebagai bahan pertanggungjawaban dan pedoman pelaksanaan kegiatan di ${namaSekolah}.
+        </p>
+
+        <table class="tbl-clean no-break" style="width:100%;margin-top:26px;text-align:center;">
+          <tr>
+            <td style="width:50%;">
+              Notulis Rapat
+              <div style="height:54px;"></div>
+              <strong><u>${notulisStr}</u></strong>
+            </td>
+            <td style="width:50%;">
+              ${tempat}, ${tglRapatStr}<br>Kepala Sekolah
+              <div style="height:54px;"></div>
+              <strong><u>${kepsekNama}</u></strong><br>NIP. ${kepsekNip}
+            </td>
+          </tr>
+        </table>
+      </div>`;
+    }
+  }
+
+  // 3B. DAFTAR PENERIMA HONOR / UPAH PEKERJA / JASA PELATIH
+  if (['Honor', 'Upah Pekerja', 'Jasa Pelatih'].includes(t.jenisPembayaran)) {
+    htmlDocs += `
+    <div class="a4-sheet">
+      ${getKopHTML()}
+      <div class="doc-title" style="margin-bottom:2px;">DAFTAR PENERIMA ${t.jenisPembayaran.toUpperCase()}</div>
       <div style="text-align:center;font-size:10pt;line-height:1.35;margin-bottom:10px;">
         Kegiatan: ${t.uraian}<br>
         Tanggal: <strong>${tglStr}</strong>
@@ -1886,7 +2191,9 @@ function cetakPaketSPJ(trxId) {
             <th style="width:5%;text-align:center;">No</th>
             <th style="width:32%;">Nama Penerima</th>
             <th style="width:20%;">Jabatan / Keterangan</th>
-            ${tanpaNominal ? '<th style="width:23%;">Jenis Konsumsi</th>' : '<th style="width:9%;">Bruto</th><th style="width:7%;">Pajak</th><th style="width:10%;">Bersih</th>'}
+            <th style="width:9%;">Bruto</th>
+            <th style="width:7%;">Pajak</th>
+            <th style="width:10%;">Bersih</th>
             <th style="width:17%;text-align:center;">Tanda Tangan</th>
           </tr>
         </thead>
@@ -1898,7 +2205,9 @@ function cetakPaketSPJ(trxId) {
               <td style="text-align:center;">${i+1}</td>
               <td><span class="nama-pegawai-cell">${it.nama}</span></td>
               <td style="font-size:9.2pt;">${it.ket || '-'}</td>
-              ${tanpaNominal ? `<td>${it.vol} ${it.satuan}</td>` : `<td style="text-align:right;white-space:nowrap;">${formatRp(bruto)}</td><td style="text-align:right;white-space:nowrap;">${formatRp(it.pajak)}</td><td style="text-align:right;white-space:nowrap;"><strong>${formatRp(bersih)}</strong></td>`}
+              <td style="text-align:right;white-space:nowrap;">${formatRp(bruto)}</td>
+              <td style="text-align:right;white-space:nowrap;">${formatRp(it.pajak)}</td>
+              <td style="text-align:right;white-space:nowrap;"><strong>${formatRp(bersih)}</strong></td>
               <td style="text-align:left;height:30px;white-space:nowrap;">${i + 1}. .................</td>
             </tr>`;
           }).join('')}
