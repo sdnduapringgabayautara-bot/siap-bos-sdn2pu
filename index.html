@@ -1911,9 +1911,10 @@ function cetakPaketSPJ(trxId) {
       </div>
 
       <table class="tbl-clean" style="width:100%;margin-bottom:8px;font-size:10pt;">
-        <tr><td style="width:155px;">Untuk Keperluan</td><td style="width:12px;">:</td><td>${t.uraian}</td></tr>
+        <tr><td style="width:155px;">Kode Rekening</td><td style="width:12px;">:</td><td><strong>${t.kodeRekening}</strong></td></tr>
+        <tr><td>Sumber Dana</td><td>:</td><td>${p.sumberDana || 'BOSP Reguler TA. 2026'}</td></tr>
+        <tr><td>Untuk Keperluan</td><td>:</td><td>${t.uraian}</td></tr>
         <tr><td>Nama Toko / Penyedia</td><td>:</td><td>${prv.namaToko ? prv.namaToko + ' (' + (prv.pemilik || t.penerimaNama) + ')' : (t.penerimaNama || '-')}</td></tr>
-        <tr><td>Sumber Dana / Rek.</td><td>:</td><td>${p.sumberDana || 'BOSP Reguler TA. 2026'} — Kode Rekening: ${t.kodeRekening}</td></tr>
       </table>
 
       <table class="tbl-doc" style="font-size:9.6pt;">
@@ -2069,7 +2070,6 @@ function cetakPaketSPJ(trxId) {
           <li>Seluruh peserta rapat menyepakati hasil pembahasan untuk segera ditindaklanjuti dan dilaksanakan sesuai jadwal serta ketentuan pengelolaan dana BOSP Tahun Anggaran ${thn}.</li>
         </ol>`;
 
-    // (1) SURAT UNDANGAN RAPAT (Khusus Mamin Rapat)
     if (isRapat) {
       htmlDocs += `
       <div class="a4-sheet">
@@ -2124,7 +2124,6 @@ function cetakPaketSPJ(trxId) {
       </div>`;
     }
 
-    // (2) DAFTAR HADIR RAPAT / KEGIATAN
     htmlDocs += `
     <div class="a4-sheet">
       ${getKopHTML()}
@@ -2164,7 +2163,6 @@ function cetakPaketSPJ(trxId) {
       </div>
     </div>`;
 
-    // (3) DAFTAR PENERIMA KONSUMSI / MAMIN (TANPA NOMINAL)
     htmlDocs += `
     <div class="a4-sheet">
       ${getKopHTML()}
@@ -2201,7 +2199,6 @@ function cetakPaketSPJ(trxId) {
       </table>
     </div>`;
 
-    // (4) NOTULEN RAPAT & (5) BERITA ACARA RAPAT (Khusus Mamin Rapat)
     if (isRapat) {
       htmlDocs += `
       <div class="a4-sheet">
@@ -2366,7 +2363,6 @@ function cetakPaketSPJ(trxId) {
 
     const totalDaftarSpd = daftarPenerimaSpd.reduce((acc, r) => acc + r.jumlah, 0);
 
-    // (A) DAFTAR PENERIMA UANG PERJALANAN DINAS
     htmlDocs += `
     <div class="a4-sheet">
       ${getKopHTML()}
@@ -2441,7 +2437,6 @@ function cetakPaketSPJ(trxId) {
       </table>
     </div>`;
 
-    // Helper blok Visum kosong (II, III, IV, V) untuk diisi manual
     const renderBarisVisumKosong = (romawi) => `
       <tr>
         <td style="width:5%;text-align:left;"><strong>${romawi}.</strong></td>
@@ -2473,7 +2468,6 @@ function cetakPaketSPJ(trxId) {
         </td>
       </tr>`;
 
-    // (B) HALAMAN 1 & 2 SPD — DIBUAT MASING-MASING 1 PAKET PER ORANG
     daftarPenerimaSpd.forEach((pgwSpd, idxSpd) => {
       const noSpdIndividu = daftarPenerimaSpd.length > 1
         ? `${kdSrt}/${t.noSurat}.${idxSpd + 1}/${kdSek}/${thn}`
@@ -2627,7 +2621,6 @@ function cetakPaketSPJ(trxId) {
       </div>`;
     });
 
-    // (C) SURAT PERINTAH TUGAS (SPT) — 1 SURAT KOLEKTIF UNTUK SEMUA PELAKSANA
     htmlDocs += `
     <div class="a4-sheet">
       ${getKopHTML()}
