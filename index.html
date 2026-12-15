@@ -189,8 +189,8 @@
   .tbl-spd { width: 100%; border-collapse: collapse; font-size: 9.8pt; line-height: 1.28; }
   .tbl-spd > tbody > tr > td { border: 1px solid #000; padding: 4px 6px; vertical-align: top; }
 
-  .tbl-visum { width: 100%; border-collapse: collapse; font-size: 9.2pt; line-height: 1.25; }
-  .tbl-visum > tbody > tr > td { border: 1px solid #000; padding: 6px 8px; vertical-align: top; }
+  .tbl-visum { width: 100%; border-collapse: collapse; font-size: 9.3pt; line-height: 1.28; }
+  .tbl-visum > tbody > tr > td { border: 1px solid #000; padding: 5px 7px; vertical-align: top; }
   .tbl-visum .tbl-clean, .tbl-visum .tbl-clean td, .tbl-visum .tbl-clean tr {
     border: none !important; padding: 1.5px 2px !important; background: transparent !important;
   }
@@ -447,7 +447,7 @@
             </div>
             <div class="form-group">
               <label>Tempat Tujuan (Instansi / Lokasi)</label>
-              <input type="text" id="sppdTujuan" value="Dinas Dikbud Kab. Lombok Timur" placeholder="Contoh: Dinas Dikbud Kab. Lotim">
+              <input type="text" id="sppdTujuan" value="Dinas Dikbud Kab. Lombok Timur" placeholder="Contoh: SDN 7 PRINGGABAYA">
             </div>
             <div class="form-group">
               <label>Lamanya Perjalanan Dinas</label>
@@ -760,7 +760,6 @@
 </div>
 
 <script>
-// Deteksi otomatis apakah berjalan di Desktop Electron atau Browser Web Biasa
 const IS_ELECTRON = typeof window !== 'undefined' && typeof window.require === 'function';
 const ipcRenderer = IS_ELECTRON ? window.require('electron').ipcRenderer : null;
 const STORAGE_KEY = 'SIAP_BOS_SDN2PU_V2';
@@ -821,9 +820,6 @@ let CURRENT_USER = null;
 let FORM_ITEMS = [];
 let ACTIVE_PRINT_TRX = null;
 
-// ==========================================
-// MANAJEMEN PENYIMPANAN (DESKTOP & WEB)
-// ==========================================
 async function initStorageDB() {
   if (IS_ELECTRON && ipcRenderer) {
     document.getElementById('btnOpenDbFolder').style.display = 'inline-flex';
@@ -867,9 +863,6 @@ function bukaFolderDatabase() {
   if (IS_ELECTRON && ipcRenderer) ipcRenderer.invoke('db:openFolder');
 }
 
-// ==========================================
-// LISENSI DESKTOP (OTOMATIS LEWATI DI WEB)
-// ==========================================
 async function cekLisensiAplikasi() {
   if (IS_ELECTRON && ipcRenderer) {
     try {
@@ -991,9 +984,6 @@ function refreshAppUI() {
   renderAll();
 }
 
-// ==========================================
-// BACKUP & RESTORE JSON
-// ==========================================
 function exportBackupJSON() {
   const dataStr = JSON.stringify(DB, null, 2);
   const blob = new Blob([dataStr], { type: 'application/json' });
@@ -1106,9 +1096,6 @@ function renderAll() {
   if (FORM_ITEMS.length === 0) tambahBarisItem();
 }
 
-// ==========================================
-// TRANSAKSI, SPPD & ITEM
-// ==========================================
 function onJenisChange() {
   const j = document.getElementById('trxJenis').value;
   const isSppd = (j === 'Perjalanan Dinas');
@@ -1299,9 +1286,6 @@ async function hapusTrx(id) {
   renderAll();
 }
 
-// ==========================================
-// DATA PENYEDIA & DATA PEGAWAI
-// ==========================================
 async function simpanPenyedia() {
   const namaToko = document.getElementById('prvNamaToko').value.trim();
   const pemilik = document.getElementById('prvPemilik').value.trim();
@@ -1452,9 +1436,6 @@ function renderKodeSurat() {
   }).join('');
 }
 
-// ==========================================
-// UPLOAD, ISI OTOMATIS & SIMPAN PROFIL SEKOLAH
-// ==========================================
 function handleUploadLogo(key, input) {
   if (!input.files || !input.files[0]) return;
   const file = input.files[0];
@@ -1555,9 +1536,6 @@ async function updateAkun(username) {
   }
 }
 
-// ==========================================
-// PENGATURAN KERTAS, MARGIN, CETAK PDF & WORD
-// ==========================================
 function getPaperDimensions() {
   const paper = document.getElementById('mPaperSize').value || 'A4';
   const orient = document.getElementById('mOrientation').value || 'portrait';
@@ -1698,9 +1676,6 @@ function downloadWordDoc() {
   URL.revokeObjectURL(url);
 }
 
-// ==========================================
-// GENERATOR TANGGAL & DOKUMEN RESMI
-// ==========================================
 function tglIndo(val) {
   if (!val) return '....................';
   const bln = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
@@ -1956,6 +1931,7 @@ function cetakPaketSPJ(trxId) {
     const pelaksanaJab = s.pegawaiJabatan || t.penerimaPekerjaan || '-';
     const tglBerangkatStr = tglIndo(s.tglBerangkat || t.tanggal);
     const tglKembaliStr = tglIndo(s.tglKembali || t.tanggal);
+    const berangkatDariStr = s.berangkat || tempat;
     const tujuanStr = s.tujuan || 'Dinas Dikbud Kab. Lombok Timur';
 
     const itemsValid = (t.items || []).filter(it => String(it.nama || '').trim() !== '');
@@ -2063,6 +2039,38 @@ function cetakPaketSPJ(trxId) {
       </table>
     </div>`;
 
+    // Helper blok Visum III, IV, V
+    const renderBarisVisumKosong = (romawi) => `
+      <tr>
+        <td style="width:5%;text-align:left;"><strong>${romawi}.</strong></td>
+        <td style="width:47.5%;">
+          <table class="tbl-clean" style="width:100%;">
+            <tr><td style="width:92px;">Tiba di</td><td>:</td></tr>
+            <tr><td>Ke</td><td>:</td></tr>
+            <tr><td>Pada Tanggal</td><td>:</td></tr>
+            <tr><td>Kepala</td><td>:</td></tr>
+          </table>
+          <div style="height:36px;"></div>
+          <div style="margin-left:72px;">
+            (..........................................)<br>
+            NIP.
+          </div>
+        </td>
+        <td style="width:47.5%;">
+          <table class="tbl-clean" style="width:100%;">
+            <tr><td style="width:92px;">Berangkat Dari</td><td>:</td></tr>
+            <tr><td>Ke</td><td>:</td></tr>
+            <tr><td>Pada Tanggal</td><td>:</td></tr>
+            <tr><td>Kepala</td><td>:</td></tr>
+          </table>
+          <div style="height:36px;"></div>
+          <div style="margin-left:72px;">
+            (..........................................)<br>
+            NIP.
+          </div>
+        </td>
+      </tr>`;
+
     // (B) HALAMAN 1 & 2 SPD — DIBUAT MASING-MASING 1 PAKET PER ORANG
     daftarPenerimaSpd.forEach((pgwSpd, idxSpd) => {
       const noSpdIndividu = daftarPenerimaSpd.length > 1
@@ -2110,7 +2118,7 @@ function cetakPaketSPJ(trxId) {
           <tr>
             <td style="text-align:center;">6.</td>
             <td>a. Tempat berangkat<br>b. Tempat tujuan</td>
-            <td colspan="2">a. ${s.berangkat || tempat}<br>b. ${tujuanStr}</td>
+            <td colspan="2">a. ${berangkatDariStr}<br>b. ${tujuanStr}</td>
           </tr>
           <tr>
             <td style="text-align:center;">7.</td>
@@ -2155,185 +2163,88 @@ function cetakPaketSPJ(trxId) {
       <div class="a4-sheet">
         <table class="tbl-visum">
           <tr>
-            <td style="width:50%;"></td>
-            <td style="width:50%;">
+            <td style="width:5%;"><strong>I.</strong></td>
+            <td style="width:47.5%;"></td>
+            <td style="width:47.5%;">
               <table class="tbl-clean" style="width:100%;">
-                <tr><td style="width:92px;">Berangkat Dari</td><td>: ........................................</td></tr>
-                <tr><td>Ke</td><td>: ........................................</td></tr>
-                <tr><td>Pada Tanggal</td><td>: ........................................</td></tr>
+                <tr><td style="width:92px;">Berangkat Dari</td><td>: ${berangkatDariStr}</td></tr>
+                <tr><td>Ke</td><td>: ${tujuanStr}</td></tr>
+                <tr><td>Pada Tanggal</td><td>: ${tglBerangkatStr}</td></tr>
+                <tr><td>Kepala Sekolah</td><td>: ${namaSekolah}</td></tr>
               </table>
-              <div style="text-align:center;margin-top:6px;">
-                Kepala Sekolah / PPK
-                <div style="height:40px;"></div>
-                <div style="display:inline-block;text-align:left;">
-                  (..........................................)<br>
-                  NIP. .....................................
-                </div>
+              <div style="height:36px;"></div>
+              <div style="margin-left:55px;">
+                <strong><u>${kepsekNama}</u></strong><br>
+                NIP. ${kepsekNip}
               </div>
             </td>
           </tr>
           <tr>
+            <td><strong>II.</strong></td>
             <td>
               <table class="tbl-clean" style="width:100%;">
-                <tr><td style="width:22px;"><strong>II.</strong></td><td style="width:82px;">Tiba di</td><td>: ........................................</td></tr>
-                <tr><td></td><td>Ke</td><td>: ........................................</td></tr>
-                <tr><td></td><td>Pada Tanggal</td><td>: ........................................</td></tr>
+                <tr><td style="width:92px;">Tiba di</td><td>: ${tujuanStr}</td></tr>
+                <tr><td>Ke</td><td>:</td></tr>
+                <tr><td>Pada Tanggal</td><td>: ${tglBerangkatStr}</td></tr>
+                <tr><td>Kepala</td><td>:</td></tr>
               </table>
-              <div style="text-align:center;margin-top:6px;">
-                Kepala / Pejabat Berwenang
-                <div style="height:40px;"></div>
-                <div style="display:inline-block;text-align:left;">
-                  (..........................................)<br>
-                  NIP. .....................................
-                </div>
+              <div style="height:36px;"></div>
+              <div style="margin-left:72px;">
+                (..........................................)<br>
+                NIP.
               </div>
             </td>
             <td>
               <table class="tbl-clean" style="width:100%;">
-                <tr><td style="width:92px;">Berangkat Dari</td><td>: ........................................</td></tr>
-                <tr><td>Ke</td><td>: ........................................</td></tr>
-                <tr><td>Pada Tanggal</td><td>: ........................................</td></tr>
+                <tr><td style="width:92px;">Berangkat Dari</td><td>: ${tujuanStr}</td></tr>
+                <tr><td>Ke</td><td>: ${berangkatDariStr}</td></tr>
+                <tr><td>Pada Tanggal</td><td>: ${tglKembaliStr}</td></tr>
+                <tr><td>Kepala</td><td>:</td></tr>
               </table>
-              <div style="text-align:center;margin-top:6px;">
-                Kepala / Pejabat Berwenang
-                <div style="height:40px;"></div>
-                <div style="display:inline-block;text-align:left;">
-                  (..........................................)<br>
-                  NIP. .....................................
-                </div>
+              <div style="height:36px;"></div>
+              <div style="margin-left:72px;">
+                (..........................................)<br>
+                NIP.
               </div>
             </td>
           </tr>
+          ${renderBarisVisumKosong('III')}
+          ${renderBarisVisumKosong('IV')}
+          ${renderBarisVisumKosong('V')}
           <tr>
+            <td><strong>VI.</strong></td>
             <td>
               <table class="tbl-clean" style="width:100%;">
-                <tr><td style="width:22px;"><strong>III.</strong></td><td style="width:82px;">Tiba di</td><td>: ........................................</td></tr>
-                <tr><td></td><td>Ke</td><td>: ........................................</td></tr>
-                <tr><td></td><td>Pada Tanggal</td><td>: ........................................</td></tr>
+                <tr><td style="width:92px;">Tiba di</td><td>: ${berangkatDariStr}</td></tr>
+                <tr><td>Pada Tanggal</td><td>: ${tglKembaliStr}</td></tr>
+                <tr><td>Kepala Sekolah</td><td>: ${namaSekolah}</td></tr>
               </table>
-              <div style="text-align:center;margin-top:6px;">
-                Kepala
-                <div style="height:38px;"></div>
-                <div style="display:inline-block;text-align:left;">
-                  (..........................................)<br>
-                  NIP. .....................................
-                </div>
-              </div>
-            </td>
-            <td>
-              <table class="tbl-clean" style="width:100%;">
-                <tr><td style="width:92px;">Berangkat Dari</td><td>: ........................................</td></tr>
-                <tr><td>Ke</td><td>: ........................................</td></tr>
-                <tr><td>Pada Tanggal</td><td>: ........................................</td></tr>
-              </table>
-              <div style="text-align:center;margin-top:6px;">
-                Kepala
-                <div style="height:38px;"></div>
-                <div style="display:inline-block;text-align:left;">
-                  (..........................................)<br>
-                  NIP. .....................................
-                </div>
-              </div>
-            </td>
-          </tr>
-          <tr>
-            <td>
-              <table class="tbl-clean" style="width:100%;">
-                <tr><td style="width:22px;"><strong>IV.</strong></td><td style="width:82px;">Tiba di</td><td>: ........................................</td></tr>
-                <tr><td></td><td>Ke</td><td>: ........................................</td></tr>
-                <tr><td></td><td>Pada Tanggal</td><td>: ........................................</td></tr>
-              </table>
-              <div style="text-align:center;margin-top:6px;">
-                Kepala
-                <div style="height:38px;"></div>
-                <div style="display:inline-block;text-align:left;">
-                  (..........................................)<br>
-                  NIP. .....................................
-                </div>
-              </div>
-            </td>
-            <td>
-              <table class="tbl-clean" style="width:100%;">
-                <tr><td style="width:92px;">Berangkat Dari</td><td>: ........................................</td></tr>
-                <tr><td>Ke</td><td>: ........................................</td></tr>
-                <tr><td>Pada Tanggal</td><td>: ........................................</td></tr>
-              </table>
-              <div style="text-align:center;margin-top:6px;">
-                Kepala
-                <div style="height:38px;"></div>
-                <div style="display:inline-block;text-align:left;">
-                  (..........................................)<br>
-                  NIP. .....................................
-                </div>
-              </div>
-            </td>
-          </tr>
-          <tr>
-            <td>
-              <table class="tbl-clean" style="width:100%;">
-                <tr><td style="width:22px;"><strong>V.</strong></td><td style="width:82px;">Tiba di</td><td>: ........................................</td></tr>
-                <tr><td></td><td>Ke</td><td>: ........................................</td></tr>
-                <tr><td></td><td>Pada Tanggal</td><td>: ........................................</td></tr>
-              </table>
-              <div style="text-align:center;margin-top:6px;">
-                Kepala
-                <div style="height:38px;"></div>
-                <div style="display:inline-block;text-align:left;">
-                  (..........................................)<br>
-                  NIP. .....................................
-                </div>
-              </div>
-            </td>
-            <td>
-              <table class="tbl-clean" style="width:100%;">
-                <tr><td style="width:92px;">Berangkat Dari</td><td>: ........................................</td></tr>
-                <tr><td>Ke</td><td>: ........................................</td></tr>
-                <tr><td>Pada Tanggal</td><td>: ........................................</td></tr>
-              </table>
-              <div style="text-align:center;margin-top:6px;">
-                Kepala
-                <div style="height:38px;"></div>
-                <div style="display:inline-block;text-align:left;">
-                  (..........................................)<br>
-                  NIP. .....................................
-                </div>
-              </div>
-            </td>
-          </tr>
-          <tr>
-            <td>
-              <table class="tbl-clean" style="width:100%;">
-                <tr><td style="width:22px;"><strong>VI.</strong></td><td style="width:82px;">Tiba di</td><td>: ........................................</td></tr>
-                <tr><td></td><td>Ke</td><td>: ........................................</td></tr>
-                <tr><td></td><td>Pada Tanggal</td><td>: ........................................</td></tr>
-              </table>
-              <div style="text-align:center;margin-top:6px;">
-                Kepala Sekolah / PPK
-                <div style="height:40px;"></div>
-                <div style="display:inline-block;text-align:left;">
-                  (..........................................)<br>
-                  NIP. .....................................
-                </div>
+              <div style="height:40px;"></div>
+              <div style="margin-left:55px;">
+                <strong><u>${kepsekNama}</u></strong><br>
+                NIP. ${kepsekNip}
               </div>
             </td>
             <td style="font-size:8.6pt;text-align:justify;">
               Telah diperiksa dengan keterangan bahwa perjalanan tersebut atas perintahnya dan semata-mata untuk kepentingan jabatan dalam waktu yang sesingkat-singkatnya.
-              <div style="text-align:center;margin-top:8px;">
+              <div style="text-align:center;margin-top:6px;">
                 <strong>PEJABAT PEMBUAT KOMITMEN</strong>
-                <div style="height:40px;"></div>
+                <div style="height:38px;"></div>
                 <div style="display:inline-block;text-align:left;">
-                  <strong><u>(${kepsekNama})</u></strong><br>
+                  <strong><u>${kepsekNama}</u></strong><br>
                   NIP. ${kepsekNip}
                 </div>
               </div>
             </td>
           </tr>
           <tr>
-            <td colspan="2"><strong>VII. CATATAN LAIN-LAIN :</strong> ${s.ketLain || '-'}</td>
+            <td><strong>VII.</strong></td>
+            <td colspan="2"><strong>CATATAN LAIN-LAIN :</strong> ${s.ketLain || '-'}</td>
           </tr>
           <tr>
-            <td colspan="2" style="font-size:8.5pt;text-align:justify;">
-              <strong>VIII. PERHATIAN :</strong><br>
+            <td><strong>VIII.</strong></td>
+            <td colspan="2" style="font-size:8.4pt;text-align:justify;">
+              <strong>PERHATIAN :</strong><br>
               Pejabat yang berwenang menerbitkan SPD dan Pegawai yang melakukan perjalanan dinas, para Pejabat yang mengesahkan tanggal berangkat/tiba, serta bendahara yang bertanggungjawab berdasarkan Peraturan Keuangan Negara apabila Negara mendapat rugi akibat kesalahan dan kealfaannya.
             </td>
           </tr>
