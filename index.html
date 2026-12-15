@@ -380,7 +380,7 @@
           <div class="form-group">
             <label>Jenis Pembayaran (Sesuai Matriks SPJ)</label>
             <select id="trxJenis" onchange="onJenisChange()">
-              <option value="Barang/ATK">Barang/ATK (Kuitansi + Rincian)</option>
+              <option value="Barang/ATK">Barang/ATK (Kuitansi + Daftar Rincian Barang)</option>
               <option value="Modal">Modal (Kuitansi + Surat Pesanan + BAST)</option>
               <option value="Honor">Honor (Kuitansi + Daftar Penerima & Pajak)</option>
               <option value="Mamin Rapat">Mamin Rapat (Kuitansi + Undangan + Hadir + Penerima + Notulen + BA)</option>
@@ -539,12 +539,12 @@
 
         <div class="form-group">
           <label>Untuk Pembayaran / Maksud Perjalanan Dinas</label>
-          <input type="text" id="trxUraian" placeholder="Contoh: Belanja Konsumsi Rapat Penyusunan RKAS Tahun 2026">
+          <input type="text" id="trxUraian" placeholder="Contoh: Belanja Alat Tulis Kantor (ATK) Kegiatan Pembelajaran">
         </div>
 
         <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:12px;margin-bottom:12px;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
-            <strong id="labelRincian" style="font-size:13px;color:var(--primary-dark);">Rincian Item Barang / Jasa</strong>
+            <strong id="labelRincian" style="font-size:13px;color:var(--primary-dark);">Rincian Item Barang / Jasa (Otomatis Tercetak di Lampiran Daftar Rincian ATK)</strong>
             <div style="display:flex;gap:6px;">
               <button type="button" class="btn btn-secondary btn-sm" onclick="muatSemuaPegawai()">+ Muat Semua Pegawai SDN 2 PU</button>
               <button type="button" class="btn btn-info btn-sm" onclick="tambahBarisItem()">+ Tambah Baris</button>
@@ -955,7 +955,7 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 
 const MATRIKS_BUKTI = {
-  'Barang/ATK': ['Kuitansi', 'Rincian / Faktur Pembelian'],
+  'Barang/ATK': ['Kuitansi', 'Daftar Rincian Pembelian Barang'],
   'Modal': ['Kuitansi', 'Surat Pesanan Barang', 'Berita Acara Serah Terima (BAST)'],
   'Honor': ['Kuitansi', 'Daftar Penerima Honor & Pajak'],
   'Mamin Rapat': ['Kuitansi', 'Surat Undangan Rapat', 'Daftar Hadir Rapat', 'Daftar Penerima Mamin (Tanpa Nominal)', 'Notulen Rapat', 'Berita Acara Rapat'],
@@ -1139,7 +1139,11 @@ function onJenisChange() {
     ? 'Daftar Penerima Uang Perjalanan Dinas & Pelaksana (Jika 2+ Orang, SPD Otomatis Dibuat 1 per Orang)'
     : (isRapat
       ? 'Daftar Peserta Rapat / Penerima Konsumsi Mamin (Untuk Daftar Hadir & Daftar Penerima)'
-      : (isOrg ? 'Daftar Pegawai / Penerima / Peserta Kegiatan' : 'Rincian Item Barang / Jasa (Untuk Lampiran & BAST)'));
+      : (isOrg
+        ? 'Daftar Pegawai / Penerima / Peserta Kegiatan'
+        : (j === 'Barang/ATK'
+          ? 'Rincian Item Barang / ATK (Otomatis Tercetak di Lampiran Daftar Rincian Barang)'
+          : 'Rincian Item Barang / Jasa (Untuk Lampiran & BAST)')));
 
   const tgl = document.getElementById('trxTanggal').value || new Date().toISOString().slice(0, 10);
   if (isSppd) {
@@ -1879,6 +1883,102 @@ function cetakPaketSPJ(trxId) {
       </div>` : ''}
     </div>
   </div>`;
+
+  // 1B. DAFTAR RINCIAN PEMBELIAN BARANG / ATK (KHUSUS JENIS BARANG/ATK)
+  if (t.jenisPembayaran === 'Barang/ATK') {
+    const itemsAtk = (t.items || []).filter(it => String(it.nama || '').trim() !== '');
+    const rowsAtk = itemsAtk.map((it, i) => {
+      const vol = Number(it.vol) || 0;
+      const harga = Number(it.harga) || 0;
+      const jumlah = vol * harga;
+      return `<tr>
+        <td style="text-align:center;">${i + 1}</td>
+        <td><strong>${it.nama}</strong></td>
+        <td>${it.ket || '-'}</td>
+        <td style="text-align:center;white-space:nowrap;">${vol} ${it.satuan || 'paket'}</td>
+        <td style="text-align:right;white-space:nowrap;">${formatRp(harga)}</td>
+        <td style="text-align:right;white-space:nowrap;"><strong>${formatRp(jumlah)}</strong></td>
+      </tr>`;
+    }).join('');
+
+    htmlDocs += `
+    <div class="a4-sheet">
+      ${getKopHTML()}
+      <div class="doc-title" style="margin-bottom:2px;">DAFTAR RINCIAN PEMBELIAN BARANG / ATK</div>
+      <div style="text-align:center;font-size:10pt;line-height:1.35;margin-bottom:12px;">
+        Lampiran Kuitansi Nomor Bukti: <strong>${t.noBukti}</strong><br>
+        Tanggal: <strong>${tglStr}</strong>
+      </div>
+
+      <table class="tbl-clean" style="width:100%;margin-bottom:8px;font-size:10pt;">
+        <tr><td style="width:155px;">Untuk Keperluan</td><td style="width:12px;">:</td><td>${t.uraian}</td></tr>
+        <tr><td>Nama Toko / Penyedia</td><td>:</td><td>${prv.namaToko ? prv.namaToko + ' (' + (prv.pemilik || t.penerimaNama) + ')' : (t.penerimaNama || '-')}</td></tr>
+        <tr><td>Sumber Dana / Rek.</td><td>:</td><td>${p.sumberDana || 'BOSP Reguler TA. 2026'} — Kode Rekening: ${t.kodeRekening}</td></tr>
+      </table>
+
+      <table class="tbl-doc" style="font-size:9.6pt;">
+        <thead>
+          <tr>
+            <th style="width:5%;">No</th>
+            <th style="width:32%;">Nama Barang / ATK</th>
+            <th style="width:21%;">Spesifikasi / Merk</th>
+            <th style="width:12%;">Volume</th>
+            <th style="width:14%;">Harga Satuan</th>
+            <th style="width:16%;">Jumlah Harga</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsAtk || '<tr><td colspan="6" style="text-align:center;">Tidak ada rincian item barang.</td></tr>'}
+          <tr>
+            <td colspan="5" style="text-align:right;font-weight:bold;">JUMLAH TOTAL</td>
+            <td style="text-align:right;font-weight:bold;white-space:nowrap;">${formatRp(t.total)}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div style="margin-top:6px;font-size:9.8pt;font-style:italic;">
+        Terbilang: <strong>${terbilang(t.total)}</strong>
+      </div>
+
+      <table class="tbl-clean no-break" style="width:100%;margin-top:20px;text-align:center;font-size:9.8pt;">
+        <tr>
+          <td style="width:50%;">
+            Mengetahui / Setuju Dibayar,<br>Kepala Sekolah
+            <div style="height:48px;"></div>
+            <div style="display:inline-block;text-align:left;">
+              <strong><u>(${kepsekNama})</u></strong><br>
+              NIP. ${kepsekNip}
+            </div>
+          </td>
+          <td style="width:50%;">
+            ${tempat}, ${tglStr}<br>Lunas Dibayar Oleh, Bendahara BOS
+            <div style="height:48px;"></div>
+            <div style="display:inline-block;text-align:left;">
+              <strong><u>(${bendaharaNama})</u></strong><br>
+              NIP. ${bendaharaNip}
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding-top:18px;">
+            Barang Diterima Baik & Cukup Oleh,<br>Pengelola Barang
+            <div style="height:48px;"></div>
+            <div style="display:inline-block;text-align:left;">
+              <strong><u>(${barangNama})</u></strong><br>
+              NIP. ${barangNip}
+            </div>
+          </td>
+          <td style="padding-top:18px;">
+            Yang Menyerahkan / Penyedia,<br>${prv.namaToko || 'Toko / Penyedia'}
+            <div style="height:48px;"></div>
+            <div style="display:inline-block;text-align:center;">
+              <strong><u>(${prv.pemilik || t.penerimaNama || '....................................'})</u></strong>
+            </div>
+          </td>
+        </tr>
+      </table>
+    </div>`;
+  }
 
   // 2. SURAT PESANAN & BAST (JIKA BELANJA MODAL)
   if (t.jenisPembayaran === 'Modal') {
