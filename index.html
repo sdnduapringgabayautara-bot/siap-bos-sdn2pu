@@ -2039,7 +2039,7 @@ function cetakPaketSPJ(trxId) {
       </table>
     </div>`;
 
-    // Helper blok Visum III, IV, V
+    // Helper blok Visum kosong (II, III, IV, V) untuk diisi manual
     const renderBarisVisumKosong = (romawi) => `
       <tr>
         <td style="width:5%;text-align:left;"><strong>${romawi}.</strong></td>
@@ -2170,7 +2170,7 @@ function cetakPaketSPJ(trxId) {
                 <tr><td style="width:92px;">Berangkat Dari</td><td>: ${berangkatDariStr}</td></tr>
                 <tr><td>Ke</td><td>: ${tujuanStr}</td></tr>
                 <tr><td>Pada Tanggal</td><td>: ${tglBerangkatStr}</td></tr>
-                <tr><td>Kepala Sekolah</td><td>: ${namaSekolah}</td></tr>
+                <tr><td>Kepala</td><td>:</td></tr>
               </table>
               <div style="height:36px;"></div>
               <div style="margin-left:55px;">
@@ -2179,35 +2179,7 @@ function cetakPaketSPJ(trxId) {
               </div>
             </td>
           </tr>
-          <tr>
-            <td><strong>II.</strong></td>
-            <td>
-              <table class="tbl-clean" style="width:100%;">
-                <tr><td style="width:92px;">Tiba di</td><td>: ${tujuanStr}</td></tr>
-                <tr><td>Ke</td><td>:</td></tr>
-                <tr><td>Pada Tanggal</td><td>: ${tglBerangkatStr}</td></tr>
-                <tr><td>Kepala</td><td>:</td></tr>
-              </table>
-              <div style="height:36px;"></div>
-              <div style="margin-left:72px;">
-                (..........................................)<br>
-                NIP.
-              </div>
-            </td>
-            <td>
-              <table class="tbl-clean" style="width:100%;">
-                <tr><td style="width:92px;">Berangkat Dari</td><td>: ${tujuanStr}</td></tr>
-                <tr><td>Ke</td><td>: ${berangkatDariStr}</td></tr>
-                <tr><td>Pada Tanggal</td><td>: ${tglKembaliStr}</td></tr>
-                <tr><td>Kepala</td><td>:</td></tr>
-              </table>
-              <div style="height:36px;"></div>
-              <div style="margin-left:72px;">
-                (..........................................)<br>
-                NIP.
-              </div>
-            </td>
-          </tr>
+          ${renderBarisVisumKosong('II')}
           ${renderBarisVisumKosong('III')}
           ${renderBarisVisumKosong('IV')}
           ${renderBarisVisumKosong('V')}
@@ -2215,14 +2187,15 @@ function cetakPaketSPJ(trxId) {
             <td><strong>VI.</strong></td>
             <td>
               <table class="tbl-clean" style="width:100%;">
-                <tr><td style="width:92px;">Tiba di</td><td>: ${berangkatDariStr}</td></tr>
-                <tr><td>Pada Tanggal</td><td>: ${tglKembaliStr}</td></tr>
-                <tr><td>Kepala Sekolah</td><td>: ${namaSekolah}</td></tr>
+                <tr><td style="width:92px;">Tiba di</td><td>:</td></tr>
+                <tr><td>Ke</td><td>:</td></tr>
+                <tr><td>Pada Tanggal</td><td>:</td></tr>
+                <tr><td>Kepala</td><td>:</td></tr>
               </table>
               <div style="height:40px;"></div>
-              <div style="margin-left:55px;">
-                <strong><u>${kepsekNama}</u></strong><br>
-                NIP. ${kepsekNip}
+              <div style="margin-left:72px;">
+                (..........................................)<br>
+                NIP.
               </div>
             </td>
             <td style="font-size:8.6pt;text-align:justify;">
